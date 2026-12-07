@@ -1,3 +1,4 @@
+
 name: Δημοσίευση KiwiIRC στο GitHub Pages
 
 on:
@@ -33,7 +34,10 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+          name: github-pages-${{ github.run_attempt }}
 
       - name: Δημοσίευση ιστοτόπου
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
