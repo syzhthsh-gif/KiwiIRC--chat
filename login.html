@@ -1,0 +1,52 @@
+
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<title>Είσοδος στο #fchat</title>
+</head>
+<body>
+
+<div style="max-width:260px; margin:160px auto;">
+<form id="fchatLogin" style="display:flex; gap:7px; align-items:center;">
+
+<input id="fchatNick" type="text"
+placeholder="Βάλε το όνομά σου"
+required maxlength="30"
+autocomplete="off"
+style="flex:1; min-width:0; height:30px; padding:0 10px; border:1px solid #ccc; border-radius:4px; font-size:14px; box-sizing:border-box; font-family:Georgia,serif;">
+
+<button type="submit"
+style="height:30px; padding:0 10px; border:0; border-radius:4px; background:#ff0000; color:white; font-size:14px; cursor:pointer; font-family:Georgia,serif;">
+Είσοδος
+</button>
+
+</form>
+</div>
+
+<script>
+document.getElementById('fchatLogin').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    var nick = document.getElementById('fchatNick').value
+        .trim()
+        .replace(/\s+/g, '_')
+        .replace(/[^A-Za-z0-9_-]/g, '')
+        .slice(0, 16);
+
+    if (!nick) return;
+
+    if (!/^[A-Za-z_]/.test(nick)) {
+        nick = 'fchat_' + nick;
+    }
+
+    var chatUrl = 'https://syzhthsh-gif.github.io/KiwiIRC--chat/?nick='
+        + encodeURIComponent(nick)
+        + '&channel=%23fchat,%23female';
+
+    window.location.href = chatUrl;
+});
+</script>
+
+</body>
+</html>
