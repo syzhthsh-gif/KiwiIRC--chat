@@ -1,7 +1,7 @@
 {
     "windowTitle": "Kiwi IRC - The web IRC client",
     "startupScreen": "welcome",
-    "kiwiServer": "web/libera/chat",
+    "LiberaServer": "web.libera.chat",
     "restricted": false,
     "theme": "Default",
     "themes": [
@@ -17,7 +17,7 @@
     ],
     "startupOptions" : {
         "channel": "#fchat,#female",
-        "nick": "kiwi-n?"
+        "nick": "fchat_??"
     },
     "embedly": {
         "key": ""
