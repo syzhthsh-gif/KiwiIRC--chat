@@ -20,8 +20,18 @@ kiwi.plugin('customise', function(kiwi, log) {
         return;
     }
 
-    kiwi.on('network.new', function(event) {
-        event.network.connection.nick = nick;
-    });
+    var originalGetNetworkFromAddress =
+        kiwi.state.getNetworkFromAddress;
+
+    kiwi.state.getNetworkFromAddress = function(netAddr) {
+        var network = originalGetNetworkFromAddress.call(this, netAddr);
+
+        if (network && network.connection) {
+            network.connection.nick = nick;
+        }
+
+        return network;
+    };
 });
 </script>
+
