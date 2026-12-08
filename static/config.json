@@ -16,11 +16,10 @@
         { "name": "Sky", "url": "static/themes/sky" },
         { "name": "Elite", "url": "static/themes/elite" }
     ],
-    "startupOptions": {
+  "startupOptions": {
     "channel": "#fchat,#female",
-    "nick": "fchat_??",
     "autoConnect": true
-},
+    },
     "embedly": {
         "key": ""
     },
