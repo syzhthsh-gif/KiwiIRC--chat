@@ -1,10 +1,26 @@
 <style>
-    /* Custom theme changes can be added here */
 </style>
 
 <script>
 kiwi.plugin('customise', function(kiwi, log) {
-    // Add your customisations here
-    // Some small examples can be found at https://github.com/kiwiirc/kiwiirc/wiki/Plugin-Examples
+    var params = new URLSearchParams(window.location.search);
+    var nick = params.get('nick');
+
+    if (!nick) {
+        return;
+    }
+
+    nick = nick.trim()
+        .replace(/\s+/g, '_')
+        .replace(/[^A-Za-z0-9_\-\[\]\\`^{}|]/g, '')
+        .slice(0, 30);
+
+    if (!nick) {
+        return;
+    }
+
+    kiwi.on('network.new', function(event) {
+        event.network.connection.nick = nick;
+    });
 });
 </script>
