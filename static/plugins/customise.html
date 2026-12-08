@@ -66,8 +66,10 @@ kiwi.plugin('customise', function(kiwi, log) {
     (document.body || document.documentElement).appendChild(overlay);
 
     kiwi.once('irc.raw.001', function() {
+    setTimeout(function() {
         overlay.remove();
-    });
+    }, 5000);
+});
 });
 </script>
 
