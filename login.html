@@ -3,6 +3,7 @@
 <html lang="el">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Είσοδος στο #fchat</title>
 </head>
 <body>
@@ -40,9 +41,9 @@ document.getElementById('fchatLogin').addEventListener('submit', function(e) {
         nick = 'fchat_' + nick;
     }
 
-    var chatUrl = 'https://syzhthsh-gif.github.io/KiwiIRC--chat/?nick='
+    var chatUrl = 'https://web.libera.chat/?nick='
         + encodeURIComponent(nick)
-        + '&channel=%23fchat,%23female';
+        + '&channels=%23fchat,%23female';
 
     window.location.href = chatUrl;
 });
