@@ -1,7 +1,7 @@
 
 {
     "windowTitle": "Kiwi IRC - The web IRC client",
-    "startupScreen": "welcome",
+    "startupScreen": "custom",
     "kiwiServer": "https://kiwiirc-chat.onrender.com/webirc/kiwiirc/",
     "restricted": false,
     "theme": "Default",
