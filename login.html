@@ -42,8 +42,8 @@ document.getElementById('fchatLogin').addEventListener('submit', function(e) {
     }
 
     var chatUrl = 'https://web.libera.chat/?nick='
-        + encodeURIComponent(nick)
-        + '&channels=%23fchat,%23female';
+    + encodeURIComponent(nick)
+    + '#fchat,#female';
 
     window.location.href = chatUrl;
 });
