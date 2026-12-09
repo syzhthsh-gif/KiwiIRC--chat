@@ -39,14 +39,14 @@
     cursor: pointer;
 }
 
-.kiwi-statebrowser-network-header {
+/* Απόκρυψη ονόματος δικτύου και επικεφαλίδας καναλιών */
+.kiwi-statebrowser .kiwi-statebrowser-network-header {
     display: none !important;
 }
 
-.kiwi-statebrowser-network > h1 {
+.kiwi-statebrowser .kiwi-statebrowser-buffertype {
     display: none !important;
 }
-
 </style>
 
 <script>
@@ -122,6 +122,7 @@ kiwi.plugin('customise', function(kiwi, log) {
     }, 30000);
 });
 </script>
+
 
 
 
