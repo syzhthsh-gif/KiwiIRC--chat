@@ -27,6 +27,17 @@
 @keyframes fchat-spin {
     to { transform: rotate(360deg); }
 }
+
+#fchat-retry {
+    display: none;
+    border: none;
+    background: #ff0000;
+    color: white;
+    padding: 10px 24px;
+    font-family: Georgia, serif;
+    font-size: 16px;
+    cursor: pointer;
+}
 </style>
 
 <script>
@@ -59,18 +70,49 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     var overlay = document.createElement('div');
     overlay.id = 'fchat-loading';
+
     overlay.innerHTML =
-        '<div class="fchat-spinner"></div>' +
-        '<div>Σύνδεση στο fchat…</div>';
+        '<div class="fchat-spinner" id="fchat-spinner"></div>' +
+        '<div id="fchat-message">Σύνδεση στο fchat…</div>' +
+        '<button id="fchat-retry" type="button">Ξαναπροσπάθησε</button>';
 
     (document.body || document.documentElement).appendChild(overlay);
 
+    var connected = false;
+    var finished = false;
+
+    function showFailure() {
+        if (connected || finished) return;
+
+        finished = true;
+
+        document.getElementById('fchat-spinner').style.display = 'none';
+        document.getElementById('fchat-message').textContent =
+            'Δεν ήταν δυνατή η σύνδεση. Ξαναπροσπάθησε.';
+
+        var retry = document.getElementById('fchat-retry');
+        retry.style.display = 'block';
+    }
+
     kiwi.once('irc.raw.001', function() {
+        connected = true;
+
+        setTimeout(function() {
+            overlay.remove();
+        }, 5200);
+    });
+
+    document.getElementById('fchat-retry').addEventListener('click', function() {
+        window.location.reload();
+    });
+
     setTimeout(function() {
-        overlay.remove();
-    }, 5200);
-});
+        if (!connected) {
+            showFailure();
+        }
+    }, 30000);
 });
 </script>
+
 
 
