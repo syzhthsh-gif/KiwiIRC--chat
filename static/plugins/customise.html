@@ -38,15 +38,6 @@
     font-size: 16px;
     cursor: pointer;
 }
-
-/* Απόκρυψη ονόματος δικτύου και επικεφαλίδας καναλιών */
-.kiwi-statebrowser .kiwi-statebrowser-network-header {
-    display: none !important;
-}
-.kiwi-statebrowser .kiwi-statebrowser-buffertype {
-    display: none !important;
-}
-
 </style>
 
 <script>
@@ -77,6 +68,74 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     }
 
+    // Απόκρυψη μόνο της λίστας καναλιών του Libera
+    function hideLiberaChannels() {
+        document.querySelectorAll(
+            '.kiwi-statebrowser-network'
+        ).forEach(function(networkElement) {
+
+            var networkNameElement = networkElement.querySelector(
+                '.kiwi-statebrowser-network-name'
+            );
+
+            if (!networkNameElement) return;
+
+            var networkName = networkNameElement.textContent
+                .trim()
+                .toLowerCase();
+
+            if (!networkName.includes('libera')) return;
+
+            // Κρύβουμε την επικεφαλίδα του Libera
+            var networkHeader = networkElement.querySelector(
+                '.kiwi-statebrowser-network-header'
+            );
+
+            if (networkHeader) {
+                networkHeader.style.display = 'none';
+            }
+
+            // Κρύβουμε την επικεφαλίδα «ΚΑΝΑΛΙΑ»
+            var channelsHeader = networkElement.querySelector(
+                '.kiwi-statebrowser-channels-header'
+            );
+
+            if (channelsHeader) {
+                channelsHeader.style.display = 'none';
+            }
+
+            // Κρατάμε μόνο τα #fchat και #female
+            networkElement.querySelectorAll(
+                '.kiwi-statebrowser-buffers[data-name="channels"] ' +
+                '.kiwi-statebrowser-channel'
+            ).forEach(function(channelElement) {
+
+                var channelName = (
+                    channelElement.getAttribute('data-name') || ''
+                ).trim().toLowerCase();
+
+                channelElement.style.display =
+                    channelName === '#fchat' ||
+                    channelName === '#female'
+                        ? ''
+                        : 'none';
+            });
+        });
+    }
+
+    // Εφαρμογή και όταν το KiwiIRC προσθέτει νέα στοιχεία
+    var channelObserver = new MutationObserver(
+        hideLiberaChannels
+    );
+
+    channelObserver.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+
+    hideLiberaChannels();
+
+    // Οθόνη σύνδεσης
     var overlay = document.createElement('div');
     overlay.id = 'fchat-loading';
 
@@ -122,6 +181,7 @@ kiwi.plugin('customise', function(kiwi, log) {
     }, 30000);
 });
 </script>
+
 
 
 
