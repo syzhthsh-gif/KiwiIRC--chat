@@ -57,38 +57,57 @@ kiwi.plugin('customise', function(kiwi, log) {
     var nick = params.get('nick');
 
     // =====================================
-    // FCHAT: ΦΙΛΤΡΟ ΑΥΤΟΜΑΤΩΝ MODE ΜΗΝΥΜΑΤΩΝ
+    // FCHAT: ΦΙΛΤΡΟ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
     // =====================================
 
     kiwi.on('message.render', function(eventObj) {
 
         var msg = eventObj.message;
 
-        if (!msg || msg.type !== 'mode') {
+        if (!msg) {
             return;
         }
 
         var messageText = String(msg.message || '').trim();
         var messageNick = String(msg.nick || '').trim();
 
-        // Φιλτράρουμε μόνο μηνύματα χωρίς nickname
-        if (messageNick !== '') {
-            return;
+        // Αυτόματες αλλαγές MODE από τον server
+        // Κρύβονται μόνο όταν δεν υπάρχει πραγματικό nickname
+        if (msg.type === 'mode' && messageNick === '') {
+
+            var automaticModes =
+                /όρισε [+-](?:C|n|s|t) σε #fchat$/i;
+
+            var chanServMode =
+                /δίνει op σε ChanServ$/i;
+
+            var chanServDeop =
+                /παίρνει το op από [A-Za-z0-9_\-\[\]\\`^{}|]+$/i;
+
+            if (
+                automaticModes.test(messageText) ||
+                chanServMode.test(messageText) ||
+                chanServDeop.test(messageText)
+            ) {
+                msg.ignore = true;
+                return;
+            }
         }
 
-        // Αυτόματα MODE μηνύματα του Libera.Chat
-        var automaticModes =
-            /όρισε \+(?:C|n|s|t) σε #fchat$/i;
+        // Αυτόματη είσοδος του ChanServ
+        var chanServJoin =
+            /ChanServ μόλις εισήλθε στο κανάλι/i;
 
-        // Αυτόματη απόδοση OP στο ChanServ
-        var chanServMode =
-            /δίνει op σε ChanServ$/i;
+        // Αυτόματη αλλαγή θέματος από ChanServ
+        var chanServTopic =
+            /ChanServ άλλαξε το θέμα του καναλιού σε:/i;
 
         if (
-            automaticModes.test(messageText) ||
-            chanServMode.test(messageText)
+            chanServJoin.test(messageText) ||
+            chanServTopic.test(messageText)
         ) {
             msg.ignore = true;
+            return;
         }
 
     });
@@ -224,4 +243,5 @@ kiwi.plugin('customise', function(kiwi, log) {
 
 });
 </script>
+
 
