@@ -56,21 +56,47 @@ kiwi.plugin('customise', function(kiwi, log) {
     var params = new URLSearchParams(window.location.search);
     var nick = params.get('nick');
 
-    // Καταγραφή MODE μηνυμάτων
+    // =====================================
+    // FCHAT: ΦΙΛΤΡΟ ΑΥΤΟΜΑΤΩΝ MODE ΜΗΝΥΜΑΤΩΝ
+    // =====================================
+
     kiwi.on('message.render', function(eventObj) {
+
         var msg = eventObj.message;
 
-        if (msg && msg.type === 'mode') {
-            console.log('[FCHAT MODE]', {
-                text: msg.message,
-                nick: msg.nick,
-                ignore: msg.ignore,
-                type: msg.type
-            });
+        if (!msg || msg.type !== 'mode') {
+            return;
         }
+
+        var messageText = String(msg.message || '').trim();
+        var messageNick = String(msg.nick || '').trim();
+
+        // Φιλτράρουμε μόνο μηνύματα χωρίς nickname
+        if (messageNick !== '') {
+            return;
+        }
+
+        // Αυτόματα MODE μηνύματα του Libera.Chat
+        var automaticModes =
+            /όρισε \+(?:C|n|s|t) σε #fchat$/i;
+
+        // Αυτόματη απόδοση OP στο ChanServ
+        var chanServMode =
+            /δίνει op σε ChanServ$/i;
+
+        if (
+            automaticModes.test(messageText) ||
+            chanServMode.test(messageText)
+        ) {
+            msg.ignore = true;
+        }
+
     });
 
-    // Αυτόματη εισαγωγή nickname
+    // =====================================
+    // ΑΥΤΟΜΑΤΗ ΕΙΣΑΓΩΓΗ NICKNAME
+    // =====================================
+
     if (nick) {
         nick = nick.trim()
             .replace(/\s+/g, '_')
@@ -94,7 +120,10 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     }
 
-    // Απόκρυψη κουμπιού Προσθήκη Δικτύου
+    // =====================================
+    // ΑΠΟΚΡΥΨΗ ΠΡΟΣΘΗΚΗΣ ΔΙΚΤΥΟΥ
+    // =====================================
+
     function hideAddNetworkButton() {
         document.querySelectorAll(
             'a.u-button.u-button-primary'
@@ -130,7 +159,10 @@ kiwi.plugin('customise', function(kiwi, log) {
         );
     }
 
-    // Οθόνη σύνδεσης
+    // =====================================
+    // ΟΘΟΝΗ ΦΟΡΤΩΣΗΣ
+    // =====================================
+
     var overlay = document.createElement('div');
     overlay.id = 'fchat-loading';
 
@@ -153,7 +185,9 @@ kiwi.plugin('customise', function(kiwi, log) {
         var message = document.getElementById('fchat-message');
         var retry = document.getElementById('fchat-retry');
 
-        if (spinner) spinner.style.display = 'none';
+        if (spinner) {
+            spinner.style.display = 'none';
+        }
 
         if (message) {
             message.textContent = 'Δεν ήταν δυνατή η σύνδεση.';
@@ -190,3 +224,4 @@ kiwi.plugin('customise', function(kiwi, log) {
 
 });
 </script>
+
