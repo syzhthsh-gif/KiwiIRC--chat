@@ -4,7 +4,7 @@
     "startupScreen": "welcome",
     "kiwiServer": "https://kiwiirc-chat.onrender.com/webirc/kiwiirc/",
     "restricted": false,
-    "theme": "Default",
+    "theme": "Osprey",
     "themes": [
         { "name": "Default", "url": "static/themes/default" },
         { "name": "Dark", "url": "static/themes/dark" },
@@ -16,18 +16,19 @@
         { "name": "Sky", "url": "static/themes/sky" },
         { "name": "Elite", "url": "static/themes/elite" }
     ],
-  "startupOptions": {
-    "channel": "#fchat,#female",
-    "autoConnect": true
-},
-"embedly": {
-    "key": ""
-},
-"aliases": "/list /echo Η εντολή /list δεν είναι διαθέσιμη στο (#fchat)",
-"plugins": [
-    {
-        "name": "customise",
-        "url": "static/plugins/customise.html"
-    }
-]
+    "startupOptions": {
+        "channel": "#fchat,#female",
+        "autoConnect": true
+    },
+    "embedly": {
+        "key": ""
+    },
+    "aliases": "/list /echo Η εντολή /list δεν είναι διαθέσιμη στο (#fchat)",
+    "plugins": [
+        {
+            "name": "customise",
+            "url": "static/plugins/customise.html"
+        }
+    ]
 }
+
