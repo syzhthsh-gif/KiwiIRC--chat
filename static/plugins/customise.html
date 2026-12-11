@@ -39,43 +39,38 @@
     cursor: pointer;
 }
 
-/* Απόκρυψη των τεσσάρων στοιχείων της αριστερής στήλης */
-.kiwi-statebrowser-buffertype {
-    display: none !important;
-}
-
-.kiwi-statebrowser-usermenu-network {
-    display: none !important;
-}
-
-a.kiwi-statebrowser-network-name {
-    display: none !important;
-}
-
-.kiwi-statebrowser-network-status > a.u-link {
-    display: none !important;
-}
-
-.kiwi-statebrowser-channels-option {
-    display: none !important;
-}
-
+/* Απόκρυψη στοιχείων αριστερής στήλης */
+.kiwi-statebrowser-buffertype,
+.kiwi-statebrowser-usermenu-network,
+a.kiwi-statebrowser-network-name,
+.kiwi-statebrowser-network-status > a.u-link,
+.kiwi-statebrowser-channels-option,
 .kiwi-statebrowser-channel-label--highlight {
     display: none !important;
 }
-
 </style>
 
 <script>
 kiwi.plugin('customise', function(kiwi, log) {
+
     var params = new URLSearchParams(window.location.search);
     var nick = params.get('nick');
 
-     // FChat: Προσωρινός έλεγχος μηνυμάτων
+    // Καταγραφή MODE μηνυμάτων
     kiwi.on('message.render', function(eventObj) {
-        console.log('[FCHAT MESSAGE RENDER]', eventObj);
+        var msg = eventObj.message;
+
+        if (msg && msg.type === 'mode') {
+            console.log('[FCHAT MODE]', {
+                text: msg.message,
+                nick: msg.nick,
+                ignore: msg.ignore,
+                type: msg.type
+            });
+        }
     });
 
+    // Αυτόματη εισαγωγή nickname
     if (nick) {
         nick = nick.trim()
             .replace(/\s+/g, '_')
@@ -99,7 +94,7 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     }
 
-    // Απόκρυψη του κουμπιού «Προσθήκη Δικτύου»
+    // Απόκρυψη κουμπιού Προσθήκη Δικτύου
     function hideAddNetworkButton() {
         document.querySelectorAll(
             'a.u-button.u-button-primary'
@@ -114,15 +109,26 @@ kiwi.plugin('customise', function(kiwi, log) {
         hideAddNetworkButton
     );
 
-    var observerTarget =
-        document.body || document.documentElement;
+    function startAddNetworkObserver() {
+        if (!document.body) return;
 
-    addNetworkObserver.observe(observerTarget, {
-        childList: true,
-        subtree: true
-    });
+        hideAddNetworkButton();
 
-    hideAddNetworkButton();
+        addNetworkObserver.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
+    }
+
+    if (document.body) {
+        startAddNetworkObserver();
+    } else {
+        document.addEventListener(
+            'DOMContentLoaded',
+            startAddNetworkObserver,
+            { once: true }
+        );
+    }
 
     // Οθόνη σύνδεσης
     var overlay = document.createElement('div');
@@ -143,36 +149,44 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         finished = true;
 
-        document.getElementById('fchat-spinner').style.display = 'none';
-        document.getElementById('fchat-message').textContent =
-            'Δεν ήταν δυνατή η σύνδεση.';
-
+        var spinner = document.getElementById('fchat-spinner');
+        var message = document.getElementById('fchat-message');
         var retry = document.getElementById('fchat-retry');
-        retry.style.display = 'block';
+
+        if (spinner) spinner.style.display = 'none';
+
+        if (message) {
+            message.textContent = 'Δεν ήταν δυνατή η σύνδεση.';
+        }
+
+        if (retry) {
+            retry.style.display = 'block';
+        }
     }
 
+    // Επιτυχής σύνδεση IRC
     kiwi.once('irc.raw.001', function() {
         connected = true;
 
         setTimeout(function() {
-            overlay.remove();
+            if (overlay.parentNode) {
+                overlay.remove();
+            }
         }, 1000);
     });
 
-    document.getElementById('fchat-retry').addEventListener('click', function() {
-        window.location.reload();
-    });
+    // Επανάληψη σύνδεσης
+    document.getElementById('fchat-retry')
+        .addEventListener('click', function() {
+            window.location.reload();
+        });
 
+    // Χρονικό όριο σύνδεσης
     setTimeout(function() {
         if (!connected) {
             showFailure();
         }
     }, 30000);
+
 });
 </script>
-
-
-
-
-
-
