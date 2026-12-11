@@ -71,6 +71,11 @@ kiwi.plugin('customise', function(kiwi, log) {
     var params = new URLSearchParams(window.location.search);
     var nick = params.get('nick');
 
+     // FChat: Προσωρινός έλεγχος μηνυμάτων
+    kiwi.on('message.render', function(eventObj) {
+        console.log('[FCHAT MESSAGE RENDER]', eventObj);
+    });
+
     if (nick) {
         nick = nick.trim()
             .replace(/\s+/g, '_')
