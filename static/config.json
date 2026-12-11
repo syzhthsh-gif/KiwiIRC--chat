@@ -23,7 +23,7 @@
 "embedly": {
     "key": ""
 },
-"aliases": "/list /echo Η εντολή /list δεν είναι διαθέσιμη στο fchat.",
+"aliases": "/list /echo Η εντολή /list δεν είναι διαθέσιμη στο (#fchat)",
 "plugins": [
     {
         "name": "customise",
