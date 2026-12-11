@@ -19,10 +19,11 @@
   "startupOptions": {
     "channel": "#fchat,#female",
     "autoConnect": true
-    },
- "embedly": {
+},
+"embedly": {
     "key": ""
 },
+"aliases": "/list /echo Η εντολή /list δεν είναι διαθέσιμη στο FChat.",
 "plugins": [
     {
         "name": "customise",
