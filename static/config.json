@@ -20,10 +20,13 @@
     "channel": "#fchat,#female",
     "autoConnect": true
     },
-    "embedly": {
-        "key": ""
-    },
-    "plugins": [
-        { "name": "customise", "url": "static/plugins/customise.html" }
-    ]
+ "embedly": {
+    "key": ""
+},
+"plugins": [
+    {
+        "name": "customise",
+        "url": "static/plugins/customise.html"
+    }
+]
 }
