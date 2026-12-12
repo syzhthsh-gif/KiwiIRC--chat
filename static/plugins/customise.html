@@ -1,4 +1,3 @@
-
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body,
@@ -116,6 +115,84 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
 
     });
+
+    // =====================================
+    // FCHAT: ΑΝΤΙΚΑΤΑΣΤΑΣΗ ΟΝΟΜΑΤΟΣ ΔΙΚΤΥΟΥ
+    // =====================================
+
+    function replaceLiberaText(node) {
+        if (
+            node &&
+            node.nodeType === Node.TEXT_NODE &&
+            node.nodeValue &&
+            node.nodeValue.includes('Libera.Chat')
+        ) {
+            node.nodeValue = node.nodeValue.replace(
+                /Libera\.Chat/gi,
+                'fchat'
+            );
+        }
+    }
+
+    function replaceLiberaChat(root) {
+
+        var walker = document.createTreeWalker(
+            root,
+            NodeFilter.SHOW_TEXT,
+            null
+        );
+
+        var node;
+
+        while ((node = walker.nextNode())) {
+            replaceLiberaText(node);
+        }
+    }
+
+    function startFchatNameReplacement() {
+
+        if (!document.body) return;
+
+        var observer = new MutationObserver(function(mutations) {
+
+            mutations.forEach(function(mutation) {
+
+                if (mutation.type === 'characterData') {
+                    replaceLiberaText(mutation.target);
+                }
+
+                mutation.addedNodes.forEach(function(addedNode) {
+
+                    if (addedNode.nodeType === Node.TEXT_NODE) {
+                        replaceLiberaText(addedNode);
+                    } else if (addedNode.nodeType === Node.ELEMENT_NODE) {
+                        replaceLiberaChat(addedNode);
+                    }
+
+                });
+
+            });
+
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true
+        });
+
+        replaceLiberaChat(document.body);
+    }
+
+    if (document.body) {
+        startFchatNameReplacement();
+    } else {
+        document.addEventListener(
+            'DOMContentLoaded',
+            startFchatNameReplacement,
+            { once: true }
+        );
+    }
 
     // =====================================
     // ΑΥΤΟΜΑΤΗ ΕΙΣΑΓΩΓΗ NICKNAME
