@@ -120,19 +120,21 @@ kiwi.plugin('customise', function(kiwi, log) {
     // FCHAT: ΑΝΤΙΚΑΤΑΣΤΑΣΗ ΟΝΟΜΑΤΟΣ ΔΙΚΤΥΟΥ
     // =====================================
 
-    function replaceLiberaText(node) {
-        if (
-            node &&
-            node.nodeType === Node.TEXT_NODE &&
-            node.nodeValue &&
-            node.nodeValue.includes('Libera.Chat')
-        ) {
-            node.nodeValue = node.nodeValue.replace(
-                /Libera\.Chat/gi,
-                'fchat'
-            );
-        }
+  
+function replaceLiberaText(node) {
+    if (
+        node &&
+        node.nodeType === Node.TEXT_NODE &&
+        node.nodeValue &&
+        /libera\.chat/i.test(node.nodeValue)
+    ) {
+        node.nodeValue = node.nodeValue.replace(
+            /libera\.chat/gi,
+            'fchat'
+        );
     }
+}
+
 
     function replaceLiberaChat(root) {
 
