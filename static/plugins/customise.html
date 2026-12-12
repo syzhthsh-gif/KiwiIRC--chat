@@ -1,5 +1,11 @@
 
 <style>
+/* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
+body,
+body * {
+    font-weight: 700 !important;
+}
+
 #fchat-loading {
     position: fixed;
     inset: 0;
@@ -72,7 +78,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         var messageNick = String(msg.nick || '').trim();
 
         // Αυτόματες αλλαγές MODE από τον server
-        // Κρύβονται μόνο όταν δεν υπάρχει πραγματικό nickname
         if (msg.type === 'mode' && messageNick === '') {
 
             var automaticModes =
@@ -243,5 +248,3 @@ kiwi.plugin('customise', function(kiwi, log) {
 
 });
 </script>
-
-
