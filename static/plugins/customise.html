@@ -1,3 +1,4 @@
+
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body,
@@ -94,13 +95,6 @@ a.kiwi-statebrowser-network-name,
     background: #777;
     color: white;
     border-color: #777;
-}
-
-/* ΚΟΥΜΠΙ ΔΟΚΙΜΗΣ */
-#fchat-test-join {
-    background: #245caa !important;
-    color: white !important;
-    border-color: #245caa !important;
 }
 </style>
 
@@ -271,6 +265,48 @@ kiwi.plugin('customise', function(kiwi, log) {
         private: localStorage.getItem('fchat_sound_private') !== 'off'
     };
 
+    // Ξεκλείδωμα αναπαραγωγής ήχων μετά την πρώτη ενέργεια του χρήστη.
+    var fchatAudioUnlocked = false;
+
+    function unlockFchatAudio() {
+
+        if (fchatAudioUnlocked) return;
+        fchatAudioUnlocked = true;
+
+        Object.keys(fchatSounds).forEach(function(key) {
+
+            var audio = fchatSounds[key];
+            var oldMuted = audio.muted;
+
+            audio.muted = true;
+
+            var promise = audio.play();
+
+            function resetAudio() {
+                audio.pause();
+                audio.currentTime = 0;
+                audio.muted = oldMuted;
+            }
+
+            if (promise && promise.then) {
+                promise.then(resetAudio).catch(function() {
+                    audio.muted = oldMuted;
+                });
+            } else {
+                resetAudio();
+            }
+        });
+    }
+
+    document.addEventListener('pointerdown', unlockFchatAudio, {
+        once: true,
+        passive: true
+    });
+
+    document.addEventListener('keydown', unlockFchatAudio, {
+        once: true
+    });
+
     function playFchatSound(type) {
 
         if (!fchatSoundSettings[type]) return;
@@ -296,7 +332,7 @@ kiwi.plugin('customise', function(kiwi, log) {
     }
 
     // =====================================
-    // FCHAT: ΔΙΑΚΟΠΤΕΣ ΗΧΩΝ + ΔΟΚΙΜΗ JOIN
+    // FCHAT: ΔΙΑΚΟΠΤΕΣ ΗΧΩΝ
     // =====================================
 
     function createFchatSoundControls() {
@@ -314,8 +350,7 @@ kiwi.plugin('customise', function(kiwi, log) {
             '<div class="fchat-sound-title">ΡΥΘΜΙΣΕΙΣ ΗΧΟΥ</div>' +
             '<button type="button" data-sound="join"></button>' +
             '<button type="button" data-sound="exit"></button>' +
-            '<button type="button" data-sound="private"></button>' +
-            '<button type="button" id="fchat-test-join">ΔΟΚΙΜΗ ΗΧΟΥ JOIN</button>';
+            '<button type="button" data-sound="private"></button>';
 
         var labels = {
             join: 'ΕΙΣΟΔΟΣ (JOIN)',
@@ -357,33 +392,6 @@ kiwi.plugin('customise', function(kiwi, log) {
                 updateSoundButtons();
             });
         });
-
-        // ΔΟΚΙΜΗ ΤΟΥ ΙΔΙΟΥ ΑΚΡΙΒΩΣ ΗΧΟΥ ΠΟΥ ΧΡΗΣΙΜΟΠΟΙΕΙ ΤΟ AUTO JOIN
-        panel.querySelector('#fchat-test-join')
-            .addEventListener('click', function() {
-
-                var testAudio = fchatSounds.join;
-
-                if (!testAudio) {
-                    alert('Δεν βρέθηκε ο ήχος JOIN.');
-                    return;
-                }
-
-                testAudio.pause();
-                testAudio.currentTime = 0;
-                testAudio.volume = 1;
-
-                var promise = testAudio.play();
-
-                if (promise && promise.catch) {
-                    promise.catch(function(error) {
-                        alert(
-                            'Σφάλμα αναπαραγωγής ήχου: ' +
-                            error.message
-                        );
-                    });
-                }
-            });
 
         updateSoundButtons();
 
