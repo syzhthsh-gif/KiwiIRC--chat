@@ -61,62 +61,74 @@ kiwi.plugin('customise', function(kiwi, log) {
     var params = new URLSearchParams(window.location.search);
     var nick = params.get('nick');
 
-    // =====================================
-    // FCHAT: ΦΙΛΤΡΟ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
-    // =====================================
+    
+   // =====================================
+   // FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
+   // =====================================
 
-    kiwi.on('message.render', function(eventObj) {
+   kiwi.on('message.render', function(eventObj) {
 
-        var msg = eventObj.message;
+       var msg = eventObj.message;
 
-        if (!msg) {
-            return;
-        }
+       if (!msg) return;
 
-        var messageText = String(msg.message || '').trim();
-        var messageNick = String(msg.nick || '').trim();
+       var messageText = String(msg.message || '').trim();
+       var messageNick = String(msg.nick || '').trim();
 
-        // Αυτόματες αλλαγές MODE από τον server
-        if (msg.type === 'mode' && messageNick === '') {
+       // Αρχικά modes από τον IRC server
+       if (
+           msg.type === 'mode' &&
+           (
+               /όρισε\s+[+-][A-Za-z]+\s+σε\s+#fchat/i.test(messageText) ||
+               /\[[+-][A-Za-z]+\]\s+by\s+.*libera\.chat/i.test(messageText)
+           )
+       ) {
+           msg.ignore = true;
+           return;
+       }
 
-            var automaticModes =
-                /όρισε [+-](?:C|n|s|t) σε #fchat$/i;
+       // Αυτόματες αλλαγές από services κατά την είσοδο
+       if (msg.type === 'mode' && messageNick.toLowerCase() === 'services') {
 
-            var chanServMode =
-                /δίνει op σε ChanServ$/i;
+           var automaticServiceModes =
+               /δίνει op σε ChanServ/i.test(messageText) ||
+               /όρισε -s σε #fchat/i.test(messageText) ||
+               /παίρνει το op από .*fchat/i.test(messageText);
 
-            var chanServDeop =
-                /παίρνει το op από [A-Za-z0-9_\-\[\]\\`^{}|]+$/i;
+           if (automaticServiceModes) {
+               msg.ignore = true;
+               return;
+           }
+       }
 
-            if (
-                automaticModes.test(messageText) ||
-                chanServMode.test(messageText) ||
-                chanServDeop.test(messageText)
-            ) {
-                msg.ignore = true;
-                return;
-            }
-        }
+       // Αυτόματη είσοδος ChanServ
+       if (
+           /ChanServ μόλις εισήλθε στο κανάλι/i.test(messageText)
+       ) {
+           msg.ignore = true;
+           return;
+       }
 
-        // Αυτόματη είσοδος του ChanServ
-        var chanServJoin =
-            /ChanServ μόλις εισήλθε στο κανάλι/i;
+       // Αυτόματη αλλαγή θέματος
+       if (
+           /ChanServ άλλαξε το θέμα του καναλιού σε:/i.test(messageText)
+       ) {
+           msg.ignore = true;
+           return;
+       }
 
-        // Αυτόματη αλλαγή θέματος από ChanServ
-        var chanServTopic =
-            /ChanServ άλλαξε το θέμα του καναλιού σε:/i;
+       // Αρχικές πληροφορίες καναλιού
+       if (
+           /^Channel modes:/i.test(messageText) ||
+           /^Channel created:/i.test(messageText)
+       ) {
+           msg.ignore = true;
+           return;
+       }
 
-        if (
-            chanServJoin.test(messageText) ||
-            chanServTopic.test(messageText)
-        ) {
-            msg.ignore = true;
-            return;
-        }
+   });
 
-    });
-
-    // =====================================
+   // =====================================
     // FCHAT: ΑΝΤΙΚΑΤΑΣΤΑΣΗ ΟΝΟΜΑΤΟΣ ΔΙΚΤΥΟΥ
     // =====================================
 
