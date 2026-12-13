@@ -96,6 +96,13 @@ a.kiwi-statebrowser-network-name,
     color: white;
     border-color: #777;
 }
+
+/* ΚΟΥΜΠΙ ΔΟΚΙΜΗΣ */
+#fchat-test-join {
+    background: #245caa !important;
+    color: white !important;
+    border-color: #245caa !important;
+}
 </style>
 
 <script>
@@ -173,27 +180,22 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         var type = String(msg.type || '').toLowerCase();
 
-        // Είσοδος
         if (type === 'join') {
             playFchatSound('join');
             return;
         }
 
-        // Έξοδος
         if (type === 'part' || type === 'quit') {
             playFchatSound('exit');
             return;
         }
 
-        // Προσωπικό μήνυμα
         if (type === 'privmsg' || type === 'action') {
 
             var target = String(msg.target || '');
             var sender = String(msg.nick || '');
             var ownNick = getFchatOwnNick(eventObj);
 
-            // Μόνο εισερχόμενα προσωπικά μηνύματα,
-            // όχι μηνύματα δημόσιου καναλιού.
             if (
                 target &&
                 target.charAt(0) !== '#' &&
@@ -204,7 +206,6 @@ kiwi.plugin('customise', function(kiwi, log) {
                 playFchatSound('private');
             }
         }
-
     });
 
     // =====================================
@@ -286,19 +287,25 @@ kiwi.plugin('customise', function(kiwi, log) {
             var promise = audio.play();
 
             if (promise && promise.catch) {
-                promise.catch(function() {});
+                promise.catch(function(error) {
+                    console.warn('[FCHAT AUDIO]', type, error);
+                });
             }
-        } catch (e) {}
+        } catch (e) {
+            console.warn('[FCHAT AUDIO]', type, e);
+        }
     }
 
     // =====================================
-    // FCHAT: ΔΙΑΚΟΠΤΕΣ ΗΧΩΝ
+    // FCHAT: ΔΙΑΚΟΠΤΕΣ ΗΧΩΝ + ΔΟΚΙΜΗ JOIN
     // =====================================
 
     function createFchatSoundControls() {
 
-        if (document.getElementById('fchat-sound-controls')) {
-            return;
+        var existing = document.getElementById('fchat-sound-controls');
+
+        if (existing) {
+            return existing;
         }
 
         var panel = document.createElement('div');
@@ -308,7 +315,8 @@ kiwi.plugin('customise', function(kiwi, log) {
             '<div class="fchat-sound-title">ΡΥΘΜΙΣΕΙΣ ΗΧΟΥ</div>' +
             '<button type="button" data-sound="join"></button>' +
             '<button type="button" data-sound="exit"></button>' +
-            '<button type="button" data-sound="private"></button>';
+            '<button type="button" data-sound="private"></button>' +
+            '<button type="button" id="fchat-test-join">ΔΟΚΙΜΗ ΗΧΟΥ JOIN</button>';
 
         var labels = {
             join: 'ΕΙΣΟΔΟΣ (JOIN)',
@@ -332,36 +340,12 @@ kiwi.plugin('customise', function(kiwi, log) {
             });
         }
 
+        // Διακόπτες ON/OFF
         panel.querySelectorAll('button[data-sound]').forEach(function(button) {
 
             button.addEventListener('click', function() {
 
                 var type = button.getAttribute('data-sound');
-
-                // Ξεκλείδωμα αναπαραγωγής μετά από ενέργεια χρήστη
-                Object.keys(fchatSounds).forEach(function(key) {
-
-                    var audio = fchatSounds[key];
-                    var wasMuted = audio.muted;
-
-                    audio.muted = true;
-
-                    var promise = audio.play();
-
-                    if (promise && promise.then) {
-                        promise.then(function() {
-                            audio.pause();
-                            audio.currentTime = 0;
-                            audio.muted = wasMuted;
-                        }).catch(function() {
-                            audio.muted = wasMuted;
-                        });
-                    } else {
-                        audio.pause();
-                        audio.currentTime = 0;
-                        audio.muted = wasMuted;
-                    }
-                });
 
                 fchatSoundSettings[type] =
                     !fchatSoundSettings[type];
@@ -374,6 +358,32 @@ kiwi.plugin('customise', function(kiwi, log) {
                 updateSoundButtons();
             });
         });
+
+        // ΑΝΕΞΑΡΤΗΤΗ ΔΟΚΙΜΗ ΗΧΟΥ JOIN
+        panel.querySelector('#fchat-test-join')
+            .addEventListener('click', function() {
+
+                var testAudio = new Audio(
+                    'https://cdn.sonilo.com/library/sfx/hollow-wooden-bonk-8d8b273b.mp3'
+                );
+
+                testAudio.volume = 1;
+
+                testAudio.onerror = function() {
+                    alert('Δεν φορτώθηκε το MP3. Έλεγξε τη σύνδεση ή τη διεύθυνση του ήχου.');
+                };
+
+                var promise = testAudio.play();
+
+                if (promise && promise.catch) {
+                    promise.catch(function(error) {
+                        alert(
+                            'Σφάλμα αναπαραγωγής ήχου: ' +
+                            error.message
+                        );
+                    });
+                }
+            });
 
         updateSoundButtons();
 
@@ -506,11 +516,8 @@ kiwi.plugin('customise', function(kiwi, log) {
                     } else if (addedNode.nodeType === Node.ELEMENT_NODE) {
                         replaceLiberaChat(addedNode);
                     }
-
                 });
-
             });
-
         });
 
         observer.observe(document.body, {
