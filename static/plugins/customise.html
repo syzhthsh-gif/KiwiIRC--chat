@@ -62,8 +62,9 @@ kiwi.plugin('customise', function(kiwi, log) {
     var nick = params.get('nick');
 
     
-   // =====================================
+ // =====================================
    // FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
+   // FCHAT + FEMALE
    // =====================================
 
    kiwi.on('message.render', function(eventObj) {
@@ -75,11 +76,11 @@ kiwi.plugin('customise', function(kiwi, log) {
        var messageText = String(msg.message || '').trim();
        var messageNick = String(msg.nick || '').trim();
 
-       // Αρχικά modes από τον IRC server
+       // Αυτόματα αρχικά modes από τον server
        if (
            msg.type === 'mode' &&
            (
-               /όρισε\s+[+-][A-Za-z]+\s+σε\s+#fchat/i.test(messageText) ||
+               /όρισε\s+[+-][A-Za-z]+\s+σε\s+#(?:fchat|female)\b/i.test(messageText) ||
                /\[[+-][A-Za-z]+\]\s+by\s+.*libera\.chat/i.test(messageText)
            )
        ) {
@@ -87,13 +88,15 @@ kiwi.plugin('customise', function(kiwi, log) {
            return;
        }
 
-       // Αυτόματες αλλαγές από services κατά την είσοδο
-       if (msg.type === 'mode' && messageNick.toLowerCase() === 'services') {
-
+       // Αυτόματες αλλαγές από services
+       if (
+           msg.type === 'mode' &&
+           messageNick.toLowerCase() === 'services'
+       ) {
            var automaticServiceModes =
                /δίνει op σε ChanServ/i.test(messageText) ||
-               /όρισε -s σε #fchat/i.test(messageText) ||
-               /παίρνει το op από .*fchat/i.test(messageText);
+               /όρισε -s σε #(?:fchat|female)\b/i.test(messageText) ||
+               /παίρνει το op από fchat_\w+/i.test(messageText);
 
            if (automaticServiceModes) {
                msg.ignore = true;
@@ -127,6 +130,7 @@ kiwi.plugin('customise', function(kiwi, log) {
        }
 
    });
+
 
    // =====================================
     // FCHAT: ΑΝΤΙΚΑΤΑΣΤΑΣΗ ΟΝΟΜΑΤΟΣ ΔΙΚΤΥΟΥ
