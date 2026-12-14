@@ -1,4 +1,3 @@
-
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body,
@@ -105,6 +104,194 @@ kiwi.plugin('customise', function(kiwi, log) {
     var nick = params.get('nick');
 
     // =====================================
+    // FCHAT: ΡΥΘΜΙΣΕΙΣ ΗΧΩΝ
+    // =====================================
+
+    var fchatSounds = {
+        join: new Audio(
+            'https://cdn.sonilo.com/library/sfx/hollow-wooden-bonk-8d8b273b.mp3'
+        ),
+
+        exit: new Audio(
+            'https://cdn.sonilo.com/library/sfx/heavy-door-slamming-shut-5f7fa52c.mp3'
+        ),
+
+        private: new Audio(
+            'https://cdn.sonilo.com/library/sfx/hotel-keycard-swipe-and-unlock-beep-abf467ff.mp3'
+        )
+    };
+
+    Object.keys(fchatSounds).forEach(function(key) {
+        fchatSounds[key].preload = 'auto';
+        fchatSounds[key].volume = 0.8;
+        fchatSounds[key].load();
+    });
+
+    var fchatSoundSettings = {
+        join: localStorage.getItem('fchat_sound_join') !== 'off',
+        exit: localStorage.getItem('fchat_sound_exit') !== 'off',
+        private: localStorage.getItem('fchat_sound_private') !== 'off'
+    };
+
+    // =====================================
+    // FCHAT: ΞΕΚΛΕΙΔΩΜΑ ΗΧΟΥ
+    // =====================================
+
+    var fchatAudioUnlocked = false;
+
+    function unlockFchatAudio() {
+
+        if (fchatAudioUnlocked) return;
+
+        fchatAudioUnlocked = true;
+
+        var audio = fchatSounds.join;
+        if (!audio) return;
+
+        audio.muted = true;
+
+        var promise = audio.play();
+
+        if (promise && promise.then) {
+            promise.then(function() {
+                audio.pause();
+                audio.currentTime = 0;
+                audio.muted = false;
+            }).catch(function(error) {
+                audio.muted = false;
+                console.warn('[FCHAT AUDIO UNLOCK]', error);
+            });
+        } else {
+            audio.pause();
+            audio.currentTime = 0;
+            audio.muted = false;
+        }
+    }
+
+    document.addEventListener('pointerdown', unlockFchatAudio, {
+        once: true,
+        passive: true
+    });
+
+    document.addEventListener('keydown', unlockFchatAudio, {
+        once: true
+    });
+
+    // =====================================
+    // FCHAT: ΑΝΑΠΑΡΑΓΩΓΗ ΗΧΟΥ
+    // =====================================
+
+    function playFchatSound(type) {
+
+        if (!fchatSoundSettings[type]) return;
+
+        var audio = fchatSounds[type];
+
+        if (!audio) return;
+
+        try {
+            audio.pause();
+            audio.currentTime = 0;
+
+            var promise = audio.play();
+
+            if (promise && promise.catch) {
+                promise.catch(function(error) {
+                    console.warn('[FCHAT AUDIO]', type, error);
+                });
+            }
+
+        } catch (e) {
+            console.warn('[FCHAT AUDIO]', type, e);
+        }
+    }
+
+    // =====================================
+    // FCHAT: ΕΛΕΓΧΟΣ ΚΑΝΑΛΙΩΝ
+    // =====================================
+
+    function isFchatChannel(channel) {
+
+        channel = String(channel || '').toLowerCase();
+
+        return channel === '#fchat' || channel === '#female';
+    }
+
+    // =====================================
+    // FCHAT: ΑΝΑΓΝΩΡΙΣΗ ΔΙΚΟΥ ΜΑΣ NICK
+    // =====================================
+
+    function getFchatOwnNick(network) {
+
+        try {
+            if (network && network.connection && network.connection.nick) {
+                return network.connection.nick;
+            }
+
+            if (network && network.nick) {
+                return network.nick;
+            }
+        } catch (e) {}
+
+        return nick || '';
+    }
+
+    // =====================================
+    // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
+    // =====================================
+
+    // Είσοδος χρήστη
+    kiwi.on('irc.join', function(event, network) {
+
+        if (!event || !isFchatChannel(event.channel)) return;
+
+        playFchatSound('join');
+    });
+
+    // Αποχώρηση χρήστη με PART
+    kiwi.on('irc.part', function(event, network) {
+
+        if (!event || !isFchatChannel(event.channel)) return;
+
+        playFchatSound('exit');
+    });
+
+    // Αποχώρηση χρήστη με QUIT
+    kiwi.on('irc.quit', function(event, network) {
+
+        if (!event) return;
+
+        var channels = event.channels;
+
+        if (Array.isArray(channels)) {
+            var relevant = channels.some(isFchatChannel);
+            if (!relevant) return;
+        }
+
+        playFchatSound('exit');
+    });
+
+    // Προσωπικό μήνυμα
+    kiwi.on('irc.privmsg', function(event, network) {
+
+        if (!event) return;
+
+        var target = String(event.target || '');
+        var sender = String(event.nick || '');
+        var ownNick = getFchatOwnNick(network);
+
+        if (
+            target &&
+            target.charAt(0) !== '#' &&
+            ownNick &&
+            sender.toLowerCase() !== ownNick.toLowerCase() &&
+            target.toLowerCase() === ownNick.toLowerCase()
+        ) {
+            playFchatSound('private');
+        }
+    });
+
+    // =====================================
     // FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
     // FCHAT + FEMALE
     // =====================================
@@ -166,130 +353,7 @@ kiwi.plugin('customise', function(kiwi, log) {
             msg.ignore = true;
             return;
         }
-
-        // =====================================
-        // FCHAT: ΗΧΟΙ ΕΙΔΟΠΟΙΗΣΕΩΝ
-        // =====================================
-
-        var type = String(msg.type || '').toLowerCase();
-
-        // Είσοδος
-        if (type === 'join') {
-            playFchatSound('join');
-            return;
-        }
-
-        // Έξοδος
-        if (type === 'part' || type === 'quit') {
-            playFchatSound('exit');
-            return;
-        }
-
-        // Προσωπικό μήνυμα
-        if (type === 'privmsg' || type === 'action') {
-
-            var target = String(msg.target || '');
-            var sender = String(msg.nick || '');
-            var ownNick = getFchatOwnNick(eventObj);
-
-            // Μόνο εισερχόμενα προσωπικά μηνύματα,
-            // όχι μηνύματα δημόσιου καναλιού.
-            if (
-                target &&
-                target.charAt(0) !== '#' &&
-                ownNick &&
-                sender.toLowerCase() !== ownNick.toLowerCase() &&
-                target.toLowerCase() === ownNick.toLowerCase()
-            ) {
-                playFchatSound('private');
-            }
-        }
-
     });
-
-    // =====================================
-    // FCHAT: ΑΝΑΓΝΩΡΙΣΗ ΔΙΚΟΥ ΜΑΣ NICK
-    // =====================================
-
-    function getFchatOwnNick(eventObj) {
-
-        var network = null;
-
-        try {
-            if (
-                eventObj &&
-                eventObj.buffer &&
-                eventObj.buffer.networkid
-            ) {
-                network = kiwi.state.getNetwork(
-                    eventObj.buffer.networkid
-                );
-            }
-
-            if (!network) {
-                network = kiwi.state.getActiveNetwork();
-            }
-
-            if (network && network.connection && network.connection.nick) {
-                return network.connection.nick;
-            }
-
-            if (network && network.nick) {
-                return network.nick;
-            }
-        } catch (e) {}
-
-        return nick || '';
-    }
-
-    // =====================================
-    // FCHAT: ΡΥΘΜΙΣΕΙΣ ΗΧΩΝ
-    // =====================================
-
-    var fchatSounds = {
-        join: new Audio(
-            'https://cdn.sonilo.com/library/sfx/hollow-wooden-bonk-8d8b273b.mp3'
-        ),
-
-        exit: new Audio(
-            'https://cdn.sonilo.com/library/sfx/heavy-door-slamming-shut-5f7fa52c.mp3'
-        ),
-
-        private: new Audio(
-            'https://cdn.sonilo.com/library/sfx/hotel-keycard-swipe-and-unlock-beep-abf467ff.mp3'
-        )
-    };
-
-    Object.keys(fchatSounds).forEach(function(key) {
-        fchatSounds[key].preload = 'auto';
-        fchatSounds[key].volume = 0.8;
-    });
-
-    var fchatSoundSettings = {
-        join: localStorage.getItem('fchat_sound_join') !== 'off',
-        exit: localStorage.getItem('fchat_sound_exit') !== 'off',
-        private: localStorage.getItem('fchat_sound_private') !== 'off'
-    };
-
-    function playFchatSound(type) {
-
-        if (!fchatSoundSettings[type]) return;
-
-        var audio = fchatSounds[type];
-
-        if (!audio) return;
-
-        try {
-            audio.pause();
-            audio.currentTime = 0;
-
-            var promise = audio.play();
-
-            if (promise && promise.catch) {
-                promise.catch(function() {});
-            }
-        } catch (e) {}
-    }
 
     // =====================================
     // FCHAT: ΔΙΑΚΟΠΤΕΣ ΗΧΩΝ
@@ -297,8 +361,10 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     function createFchatSoundControls() {
 
-        if (document.getElementById('fchat-sound-controls')) {
-            return;
+        var existing = document.getElementById('fchat-sound-controls');
+
+        if (existing) {
+            return existing;
         }
 
         var panel = document.createElement('div');
@@ -337,31 +403,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             button.addEventListener('click', function() {
 
                 var type = button.getAttribute('data-sound');
-
-                // Ξεκλείδωμα αναπαραγωγής μετά από ενέργεια χρήστη
-                Object.keys(fchatSounds).forEach(function(key) {
-
-                    var audio = fchatSounds[key];
-                    var wasMuted = audio.muted;
-
-                    audio.muted = true;
-
-                    var promise = audio.play();
-
-                    if (promise && promise.then) {
-                        promise.then(function() {
-                            audio.pause();
-                            audio.currentTime = 0;
-                            audio.muted = wasMuted;
-                        }).catch(function() {
-                            audio.muted = wasMuted;
-                        });
-                    } else {
-                        audio.pause();
-                        audio.currentTime = 0;
-                        audio.muted = wasMuted;
-                    }
-                });
 
                 fchatSoundSettings[type] =
                     !fchatSoundSettings[type];
@@ -506,11 +547,8 @@ kiwi.plugin('customise', function(kiwi, log) {
                     } else if (addedNode.nodeType === Node.ELEMENT_NODE) {
                         replaceLiberaChat(addedNode);
                     }
-
                 });
-
             });
-
         });
 
         observer.observe(document.body, {
