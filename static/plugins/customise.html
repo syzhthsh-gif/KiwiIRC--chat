@@ -236,42 +236,57 @@ kiwi.plugin('customise', function(kiwi, log) {
         return nick || '';
     }
 
+    
     // =====================================
     // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
     // =====================================
 
-    // Είσοδος χρήστη
+    // Έλεγχος αν ο χρήστης είμαστε εμείς
+    function isFchatOwnUser(event, network) {
+        var ownNick = getFchatOwnNick(network);
+        var eventNick = String(event.nick || '');
+
+        return !!(
+            ownNick &&
+            eventNick.toLowerCase() === ownNick.toLowerCase()
+        );
+    }
+
+    // Είσοδος άλλου χρήστη
     kiwi.on('irc.join', function(event, network) {
 
         if (!event || !isFchatChannel(event.channel)) return;
+        if (isFchatOwnUser(event, network)) return;
 
         playFchatSound('join');
     });
 
-    // Αποχώρηση χρήστη με PART
+    // Αποχώρηση άλλου χρήστη με PART
     kiwi.on('irc.part', function(event, network) {
 
         if (!event || !isFchatChannel(event.channel)) return;
+        if (isFchatOwnUser(event, network)) return;
 
         playFchatSound('exit');
     });
 
-    // Αποχώρηση χρήστη με QUIT
+    // Αποχώρηση άλλου χρήστη με QUIT
     kiwi.on('irc.quit', function(event, network) {
 
         if (!event) return;
+        if (isFchatOwnUser(event, network)) return;
 
         var channels = event.channels;
 
-        if (Array.isArray(channels)) {
-            var relevant = channels.some(isFchatChannel);
-            if (!relevant) return;
-        }
+        if (!Array.isArray(channels)) return;
+
+        var relevant = channels.some(isFchatChannel);
+        if (!relevant) return;
 
         playFchatSound('exit');
     });
 
-    // Προσωπικό μήνυμα
+    // Προσωπικό μήνυμα από άλλον χρήστη
     kiwi.on('irc.privmsg', function(event, network) {
 
         if (!event) return;
@@ -290,6 +305,7 @@ kiwi.plugin('customise', function(kiwi, log) {
             playFchatSound('private');
         }
     });
+
 
     // =====================================
     // FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
