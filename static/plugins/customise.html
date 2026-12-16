@@ -1,3 +1,4 @@
+
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body,
@@ -95,6 +96,24 @@ a.kiwi-statebrowser-network-name,
     color: white;
     border-color: #777;
 }
+
+/* Προειδοποίηση κατοχυρωμένου nickname */
+#fchat-nick-warning {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2147483647;
+    background: #b00000;
+    color: white;
+    padding: 14px 22px;
+    border-radius: 7px;
+    font-family: Georgia, serif;
+    font-size: 15px;
+    font-weight: bold;
+    text-align: center;
+    max-width: 90%;
+}
 </style>
 
 <script>
@@ -140,7 +159,6 @@ kiwi.plugin('customise', function(kiwi, log) {
     var fchatAudioUnlocked = false;
 
     function unlockFchatAudio() {
-
         if (fchatAudioUnlocked) return;
 
         fchatAudioUnlocked = true;
@@ -182,11 +200,9 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     function playFchatSound(type) {
-
         if (!fchatSoundSettings[type]) return;
 
         var audio = fchatSounds[type];
-
         if (!audio) return;
 
         try {
@@ -200,7 +216,6 @@ kiwi.plugin('customise', function(kiwi, log) {
                     console.warn('[FCHAT AUDIO]', type, error);
                 });
             }
-
         } catch (e) {
             console.warn('[FCHAT AUDIO]', type, e);
         }
@@ -211,7 +226,6 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     function isFchatChannel(channel) {
-
         channel = String(channel || '').toLowerCase();
 
         return channel === '#fchat' || channel === '#female';
@@ -222,7 +236,6 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     function getFchatOwnNick(network) {
-
         try {
             if (network && network.connection && network.connection.nick) {
                 return network.connection.nick;
@@ -240,9 +253,8 @@ kiwi.plugin('customise', function(kiwi, log) {
     // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
     // =====================================
 
-    // Είσοδος άλλου χρήστη (χωρίς ήχο όταν μπαίνουμε εμείς)
+    // Είσοδος άλλου χρήστη
     kiwi.on('irc.join', function(event, network) {
-
         if (!event || !isFchatChannel(event.channel)) return;
 
         var ownNick = getFchatOwnNick(network);
@@ -261,7 +273,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     // Αποχώρηση χρήστη με PART
     kiwi.on('irc.part', function(event, network) {
-
         if (!event || !isFchatChannel(event.channel)) return;
 
         playFchatSound('exit');
@@ -269,7 +280,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     // Αποχώρηση χρήστη με QUIT
     kiwi.on('irc.quit', function(event, network) {
-
         if (!event) return;
 
         var channels = event.channels;
@@ -284,7 +294,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     // Προσωπικό μήνυμα
     kiwi.on('irc.privmsg', function(event, network) {
-
         if (!event) return;
 
         var target = String(event.target || '');
@@ -303,12 +312,179 @@ kiwi.plugin('customise', function(kiwi, log) {
     });
 
     // =====================================
+    // FCHAT: ΚΑΤΟΧΥΡΩΜΕΝΟ NICKNAME
+    // =====================================
+
+    var FCHAT_NICK_WARNING_DELAY = 10;
+    var FCHAT_NICK_CHANGE_DELAY = 30;
+
+    var fchatNickTimer = null;
+    var fchatNickPending = false;
+    var fchatNickOriginal = '';
+    var fchatNickNetwork = null;
+    var fchatNickAutoChanging = false;
+    var fchatNickRetryCount = 0;
+
+    function cancelFchatNickChange() {
+        if (fchatNickTimer) {
+            clearTimeout(fchatNickTimer);
+        }
+
+        fchatNickTimer = null;
+        fchatNickPending = false;
+        fchatNickAutoChanging = false;
+        fchatNickRetryCount = 0;
+
+        var warning = document.getElementById('fchat-nick-warning');
+
+        if (warning) {
+            warning.remove();
+        }
+    }
+
+    function showFchatNickWarning() {
+        var oldWarning = document.getElementById('fchat-nick-warning');
+
+        if (oldWarning) {
+            oldWarning.remove();
+        }
+
+        var warning = document.createElement('div');
+        warning.id = 'fchat-nick-warning';
+
+        warning.textContent =
+            'Το nickname είναι κατοχυρωμένο. ' +
+            'Επίλεξε άλλο nickname μέσα στα επόμενα 30 δευτερόλεπτα.';
+
+        document.body.appendChild(warning);
+    }
+
+    function generateFchatNick() {
+        var number = Math.floor(Math.random() * 10000);
+
+        return 'fchat_' + String(number).padStart(4, '0');
+    }
+
+    function sendFchatNickChange() {
+        if (!fchatNickPending) return;
+
+        var currentNick = getFchatOwnNick(fchatNickNetwork);
+
+        // Αν ο χρήστης άλλαξε nickname, ακυρώνεται.
+        if (
+            currentNick &&
+            currentNick.toLowerCase() !== fchatNickOriginal.toLowerCase()
+        ) {
+            cancelFchatNickChange();
+            return;
+        }
+
+        var newNick = generateFchatNick();
+
+        fchatNickAutoChanging = true;
+        fchatNickPending = false;
+        fchatNickRetryCount = 0;
+
+        // Αποστολή εντολής αλλαγής nickname μέσω KiwiIRC.
+        kiwi.emit('input.raw', '/nick ' + newNick);
+
+        var warning = document.getElementById('fchat-nick-warning');
+
+        if (warning) {
+            warning.remove();
+        }
+
+        fchatNickTimer = null;
+    }
+
+    function startFchatNickCheck(network) {
+        if (fchatNickPending || fchatNickAutoChanging) return;
+
+        fchatNickNetwork =
+            network || kiwi.state.getActiveNetwork();
+
+        fchatNickOriginal = getFchatOwnNick(fchatNickNetwork);
+
+        if (!fchatNickOriginal) return;
+
+        fchatNickPending = true;
+
+        fchatNickTimer = setTimeout(function() {
+            if (!fchatNickPending) return;
+
+            var currentNick = getFchatOwnNick(fchatNickNetwork);
+
+            if (
+                currentNick &&
+                currentNick.toLowerCase() !== fchatNickOriginal.toLowerCase()
+            ) {
+                cancelFchatNickChange();
+                return;
+            }
+
+            showFchatNickWarning();
+
+            fchatNickTimer = setTimeout(function() {
+                sendFchatNickChange();
+            }, FCHAT_NICK_CHANGE_DELAY * 1000);
+
+        }, FCHAT_NICK_WARNING_DELAY * 1000);
+    }
+
+    // Αν αλλάξει το δικό μας nickname, ακυρώνεται η αναμονή.
+    kiwi.on('irc.nick', function(event, network) {
+        if (!fchatNickPending && !fchatNickAutoChanging) return;
+
+        if (
+            network &&
+            fchatNickNetwork &&
+            network.id !== fchatNickNetwork.id
+        ) {
+            return;
+        }
+
+        var currentNick = getFchatOwnNick(network || fchatNickNetwork);
+
+        if (
+            currentNick &&
+            currentNick.toLowerCase() !== fchatNickOriginal.toLowerCase()
+        ) {
+            cancelFchatNickChange();
+        }
+    });
+
+    // Αν το τυχαίο nickname χρησιμοποιείται ήδη,
+    // δοκιμάζεται άλλο τυχαίο nickname.
+    kiwi.on('irc.raw.433', function(command, event, network) {
+        if (!fchatNickAutoChanging) return;
+
+        if (
+            network &&
+            fchatNickNetwork &&
+            network.id !== fchatNickNetwork.id
+        ) {
+            return;
+        }
+
+        if (fchatNickRetryCount >= 5) {
+            fchatNickAutoChanging = false;
+            console.warn('[FCHAT NICK] Δεν βρέθηκε διαθέσιμο nickname.');
+            return;
+        }
+
+        fchatNickRetryCount++;
+
+        var retryNick = generateFchatNick();
+
+        kiwi.emit('input.raw', '/nick ' + retryNick);
+    });
+
+    // =====================================
     // FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
     // FCHAT + FEMALE
     // =====================================
 
     kiwi.on('message.render', function(eventObj) {
-
         var msg = eventObj.message;
 
         if (!msg) return;
@@ -316,14 +492,21 @@ kiwi.plugin('customise', function(kiwi, log) {
         var messageText = String(msg.message || '').trim();
         var messageNick = String(msg.nick || '').trim();
 
-        // Ελληνικό μήνυμα όταν το nickname είναι ήδη κατοχυρωμένο
+        // Ελληνικό μήνυμα όταν το nickname είναι ήδη κατοχυρωμένο.
         if (
-            /This nickname is registered/i.test(messageText) &&
-            /Please choose a different nickname/i.test(messageText)
+            messageNick.toLowerCase() === 'nickserv' &&
+            (
+                /This nickname is registered/i.test(messageText) ||
+                /Αυτό το nickname είναι ήδη κατοχυρωμένο/i.test(messageText)
+            )
         ) {
             msg.message =
                 'Αυτό το nickname είναι ήδη κατοχυρωμένο. ' +
                 'Παρακαλώ επίλεξε άλλο όνομα και ξαναμπές στο Fchat.';
+
+            startFchatNickCheck(
+                eventObj.network || kiwi.state.getActiveNetwork()
+            );
 
             return;
         }
@@ -383,7 +566,6 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     function createFchatSoundControls() {
-
         var existing = document.getElementById('fchat-sound-controls');
 
         if (existing) {
@@ -406,9 +588,7 @@ kiwi.plugin('customise', function(kiwi, log) {
         };
 
         function updateSoundButtons() {
-
             panel.querySelectorAll('button[data-sound]').forEach(function(button) {
-
                 var type = button.getAttribute('data-sound');
                 var enabled = fchatSoundSettings[type];
 
@@ -422,9 +602,7 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
 
         panel.querySelectorAll('button[data-sound]').forEach(function(button) {
-
             button.addEventListener('click', function() {
-
                 var type = button.getAttribute('data-sound');
 
                 fchatSoundSettings[type] =
@@ -449,7 +627,6 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     function placeFchatSoundControls() {
-
         if (document.getElementById('fchat-sound-controls')) {
             return;
         }
@@ -458,14 +635,11 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         if (!sidebar) return;
 
-        var candidates = sidebar.querySelectorAll(
-            'a, span, div, li'
-        );
+        var candidates = sidebar.querySelectorAll('a, span, div, li');
 
         var femaleElement = null;
 
         candidates.forEach(function(el) {
-
             if (
                 !femaleElement &&
                 el.children.length === 0 &&
@@ -485,10 +659,7 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         var panel = createFchatSoundControls();
 
-        row.parentNode.insertBefore(
-            panel,
-            row.nextSibling
-        );
+        row.parentNode.insertBefore(panel, row.nextSibling);
     }
 
     var soundControlsObserver = new MutationObserver(
@@ -496,7 +667,6 @@ kiwi.plugin('customise', function(kiwi, log) {
     );
 
     function startSoundControls() {
-
         if (!document.body) return;
 
         placeFchatSoundControls();
@@ -522,7 +692,6 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     function replaceLiberaText(node) {
-
         if (
             node &&
             node.nodeType === Node.TEXT_NODE &&
@@ -537,7 +706,6 @@ kiwi.plugin('customise', function(kiwi, log) {
     }
 
     function replaceLiberaChat(root) {
-
         var walker = document.createTreeWalker(
             root,
             NodeFilter.SHOW_TEXT,
@@ -552,19 +720,15 @@ kiwi.plugin('customise', function(kiwi, log) {
     }
 
     function startFchatNameReplacement() {
-
         if (!document.body) return;
 
         var observer = new MutationObserver(function(mutations) {
-
             mutations.forEach(function(mutation) {
-
                 if (mutation.type === 'characterData') {
                     replaceLiberaText(mutation.target);
                 }
 
                 mutation.addedNodes.forEach(function(addedNode) {
-
                     if (addedNode.nodeType === Node.TEXT_NODE) {
                         replaceLiberaText(addedNode);
                     } else if (addedNode.nodeType === Node.ELEMENT_NODE) {
@@ -598,19 +762,16 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     if (nick) {
-
         nick = nick.trim()
             .replace(/\s+/g, '_')
             .replace(/[^A-Za-z0-9_\-\[\]\\`^{}|]/g, '')
             .slice(0, 30);
 
         if (nick) {
-
             var originalGetNetworkFromAddress =
                 kiwi.state.getNetworkFromAddress;
 
             kiwi.state.getNetworkFromAddress = function(netAddr) {
-
                 var network =
                     originalGetNetworkFromAddress.call(this, netAddr);
 
@@ -628,11 +789,9 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     function hideAddNetworkButton() {
-
         document.querySelectorAll(
             'a.u-button.u-button-primary'
         ).forEach(function(button) {
-
             if (button.textContent.includes('Προσθήκη Δικτύου')) {
                 button.style.display = 'none';
             }
@@ -644,7 +803,6 @@ kiwi.plugin('customise', function(kiwi, log) {
     );
 
     function startAddNetworkObserver() {
-
         if (!document.body) return;
 
         hideAddNetworkButton();
@@ -683,7 +841,6 @@ kiwi.plugin('customise', function(kiwi, log) {
     var finished = false;
 
     function showFailure() {
-
         if (connected || finished) return;
 
         finished = true;
@@ -707,15 +864,12 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     // Επιτυχής σύνδεση IRC
     kiwi.once('irc.raw.001', function() {
-
         connected = true;
 
         setTimeout(function() {
-
             if (overlay.parentNode) {
                 overlay.remove();
             }
-
         }, 1000);
     });
 
@@ -727,11 +881,9 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     // Χρονικό όριο σύνδεσης: 10 δευτερόλεπτα
     setTimeout(function() {
-
         if (!connected) {
             showFailure();
         }
-
     }, 10000);
 
 });
