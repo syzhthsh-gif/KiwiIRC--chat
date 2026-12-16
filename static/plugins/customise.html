@@ -103,6 +103,7 @@ kiwi.plugin('customise', function(kiwi, log) {
     var params = new URLSearchParams(window.location.search);
     var nick = params.get('nick');
 
+    
     // =====================================
     // FCHAT: ΡΥΘΜΙΣΕΙΣ ΗΧΩΝ
     // =====================================
@@ -122,9 +123,20 @@ kiwi.plugin('customise', function(kiwi, log) {
     };
 
     Object.keys(fchatSounds).forEach(function(key) {
-        fchatSounds[key].preload = 'auto';
-        fchatSounds[key].volume = 0.8;
-        fchatSounds[key].load();
+        var audio = fchatSounds[key];
+
+        audio.preload = 'auto';
+        audio.volume = 0.8;
+
+        audio.addEventListener('error', function() {
+            console.error(
+                '[FCHAT AUDIO LOAD ERROR]',
+                key,
+                audio.error
+            );
+        });
+
+        audio.load();
     });
 
     var fchatSoundSettings = {
@@ -134,48 +146,89 @@ kiwi.plugin('customise', function(kiwi, log) {
     };
 
     // =====================================
-    // FCHAT: ΞΕΚΛΕΙΔΩΜΑ ΗΧΟΥ
+    // FCHAT: ΞΕΚΛΕΙΔΩΜΑ ΟΛΩΝ ΤΩΝ ΗΧΩΝ
     // =====================================
 
     var fchatAudioUnlocked = false;
 
     function unlockFchatAudio() {
 
-        if (fchatAudioUnlocked) return;
+        Object.keys(fchatSounds).forEach(function(key) {
 
-        fchatAudioUnlocked = true;
+            var audio = fchatSounds[key];
 
-        var audio = fchatSounds.join;
-        if (!audio) return;
+            if (!audio || audio._fchatUnlocked) return;
 
-        audio.muted = true;
+            audio.muted = true;
 
-        var promise = audio.play();
+            try {
+                var promise = audio.play();
 
-        if (promise && promise.then) {
-            promise.then(function() {
-                audio.pause();
-                audio.currentTime = 0;
+                if (promise && promise.then) {
+
+                    promise.then(function() {
+
+                        audio.pause();
+
+                        try {
+                            audio.currentTime = 0;
+                        } catch (e) {}
+
+                        audio.muted = false;
+                        audio._fchatUnlocked = true;
+
+                    }).catch(function(error) {
+
+                        audio.muted = false;
+
+                        console.warn(
+                            '[FCHAT AUDIO UNLOCK]',
+                            key,
+                            error
+                        );
+                    });
+
+                } else {
+
+                    audio.pause();
+
+                    try {
+                        audio.currentTime = 0;
+                    } catch (e) {}
+
+                    audio.muted = false;
+                    audio._fchatUnlocked = true;
+                }
+
+            } catch (e) {
+
                 audio.muted = false;
-            }).catch(function(error) {
-                audio.muted = false;
-                console.warn('[FCHAT AUDIO UNLOCK]', error);
-            });
-        } else {
-            audio.pause();
-            audio.currentTime = 0;
-            audio.muted = false;
-        }
+
+                console.warn(
+                    '[FCHAT AUDIO UNLOCK]',
+                    key,
+                    e
+                );
+            }
+        });
+
+        fchatAudioUnlocked = Object.keys(fchatSounds).every(
+            function(key) {
+                return !!fchatSounds[key]._fchatUnlocked;
+            }
+        );
     }
 
-    document.addEventListener('pointerdown', unlockFchatAudio, {
-        once: true,
-        passive: true
-    });
+    document.addEventListener(
+        'pointerdown',
+        unlockFchatAudio,
+        { passive: true }
+    );
 
-    document.addEventListener('keydown', unlockFchatAudio, {
-        once: true
-    });
+    document.addEventListener(
+        'keydown',
+        unlockFchatAudio
+    );
 
     // =====================================
     // FCHAT: ΑΝΑΠΑΡΑΓΩΓΗ ΗΧΟΥ
@@ -190,21 +243,35 @@ kiwi.plugin('customise', function(kiwi, log) {
         if (!audio) return;
 
         try {
+
+            audio.muted = false;
             audio.pause();
             audio.currentTime = 0;
 
             var promise = audio.play();
 
             if (promise && promise.catch) {
+
                 promise.catch(function(error) {
-                    console.warn('[FCHAT AUDIO]', type, error);
+
+                    console.warn(
+                        '[FCHAT AUDIO PLAY ERROR]',
+                        type,
+                        error
+                    );
                 });
             }
 
         } catch (e) {
-            console.warn('[FCHAT AUDIO]', type, e);
+
+            console.warn(
+                '[FCHAT AUDIO ERROR]',
+                type,
+                e
+            );
         }
     }
+
 
     // =====================================
     // FCHAT: ΕΛΕΓΧΟΣ ΚΑΝΑΛΙΩΝ
