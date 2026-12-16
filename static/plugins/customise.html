@@ -725,14 +725,14 @@ kiwi.plugin('customise', function(kiwi, log) {
             window.location.reload();
         });
 
-    // Χρονικό όριο σύνδεσης
+    // Χρονικό όριο σύνδεσης: 10 δευτερόλεπτα
     setTimeout(function() {
 
         if (!connected) {
             showFailure();
         }
 
-    }, 30000);
+    }, 10000);
 
 });
 </script>
