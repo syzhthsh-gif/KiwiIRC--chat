@@ -96,24 +96,6 @@ a.kiwi-statebrowser-network-name,
     color: white;
     border-color: #777;
 }
-
-/* Προειδοποίηση κατοχυρωμένου nickname */
-#fchat-nick-warning {
-    position: fixed;
-    top: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 2147483647;
-    background: #b00000;
-    color: white;
-    padding: 14px 22px;
-    border-radius: 7px;
-    font-family: Georgia, serif;
-    font-size: 15px;
-    font-weight: bold;
-    text-align: center;
-    max-width: 90%;
-}
 </style>
 
 <script>
@@ -253,7 +235,6 @@ kiwi.plugin('customise', function(kiwi, log) {
     // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
     // =====================================
 
-    // Είσοδος άλλου χρήστη
     kiwi.on('irc.join', function(event, network) {
         if (!event || !isFchatChannel(event.channel)) return;
 
@@ -271,14 +252,12 @@ kiwi.plugin('customise', function(kiwi, log) {
         playFchatSound('join');
     });
 
-    // Αποχώρηση χρήστη με PART
     kiwi.on('irc.part', function(event, network) {
         if (!event || !isFchatChannel(event.channel)) return;
 
         playFchatSound('exit');
     });
 
-    // Αποχώρηση χρήστη με QUIT
     kiwi.on('irc.quit', function(event, network) {
         if (!event) return;
 
@@ -292,7 +271,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         playFchatSound('exit');
     });
 
-    // Προσωπικό μήνυμα
     kiwi.on('irc.privmsg', function(event, network) {
         if (!event) return;
 
@@ -316,7 +294,7 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     var FCHAT_NICK_WARNING_DELAY = 10;
-    var FCHAT_NICK_CHANGE_DELAY = 30;
+    var FCHAT_NICK_CHANGE_DELAY = 20;
 
     var fchatNickTimer = null;
     var fchatNickPending = false;
@@ -334,29 +312,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         fchatNickPending = false;
         fchatNickAutoChanging = false;
         fchatNickRetryCount = 0;
-
-        var warning = document.getElementById('fchat-nick-warning');
-
-        if (warning) {
-            warning.remove();
-        }
-    }
-
-    function showFchatNickWarning() {
-        var oldWarning = document.getElementById('fchat-nick-warning');
-
-        if (oldWarning) {
-            oldWarning.remove();
-        }
-
-        var warning = document.createElement('div');
-        warning.id = 'fchat-nick-warning';
-
-        warning.textContent =
-            'Το nickname είναι κατοχυρωμένο. ' +
-            'Επίλεξε άλλο nickname μέσα στα επόμενα 30 δευτερόλεπτα.';
-
-        document.body.appendChild(warning);
     }
 
     function generateFchatNick() {
@@ -388,12 +343,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         // Αποστολή εντολής αλλαγής nickname μέσω KiwiIRC.
         kiwi.emit('input.raw', '/nick ' + newNick);
 
-        var warning = document.getElementById('fchat-nick-warning');
-
-        if (warning) {
-            warning.remove();
-        }
-
         fchatNickTimer = null;
     }
 
@@ -409,6 +358,7 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         fchatNickPending = true;
 
+        // Πρώτη αναμονή: 10 δευτερόλεπτα.
         fchatNickTimer = setTimeout(function() {
             if (!fchatNickPending) return;
 
@@ -422,8 +372,7 @@ kiwi.plugin('customise', function(kiwi, log) {
                 return;
             }
 
-            showFchatNickWarning();
-
+            // Δεύτερη αναμονή: 20 δευτερόλεπτα.
             fchatNickTimer = setTimeout(function() {
                 sendFchatNickChange();
             }, FCHAT_NICK_CHANGE_DELAY * 1000);
@@ -492,7 +441,7 @@ kiwi.plugin('customise', function(kiwi, log) {
         var messageText = String(msg.message || '').trim();
         var messageNick = String(msg.nick || '').trim();
 
-        // Ελληνικό μήνυμα όταν το nickname είναι ήδη κατοχυρωμένο.
+        // Έλεγχος ελληνικού ή αγγλικού μηνύματος NickServ.
         if (
             messageNick.toLowerCase() === 'nickserv' &&
             (
