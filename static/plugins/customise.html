@@ -218,158 +218,260 @@ kiwi.plugin('customise', function(kiwi, log) {
     }
 
     // =====================================
-    // FCHAT: ΑΝΑΓΝΩΡΙΣΗ ΔΙΚΟΥ ΜΑΣ NICK
-    // =====================================
+// FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
+// =====================================
 
-    function getFchatOwnNick(network) {
+// Έλεγχος αν ο χρήστης είμαστε εμείς
+function isFchatOwnUser(event, network) {
 
-        try {
-            if (network && network.connection && network.connection.nick) {
-                return network.connection.nick;
-            }
+    var ownNick = getFchatOwnNick(network);
+    var eventNick = String(event && event.nick || '');
 
-            if (network && network.nick) {
-                return network.nick;
-            }
-        } catch (e) {}
+    return !!(
+        ownNick &&
+        eventNick &&
+        eventNick.toLowerCase() === ownNick.toLowerCase()
+    );
+}
 
-        return nick || '';
+// Είσοδος άλλου χρήστη
+kiwi.on('irc.join', function(event, network) {
+
+    if (!event || !isFchatChannel(event.channel)) return;
+    if (isFchatOwnUser(event, network)) return;
+
+    playFchatSound('join');
+});
+
+// Αποχώρηση άλλου χρήστη με PART
+kiwi.on('irc.part', function(event, network) {
+
+    if (!event || !isFchatChannel(event.channel)) return;
+    if (isFchatOwnUser(event, network)) return;
+
+    playFchatSound('exit');
+});
+
+// Αποχώρηση άλλου χρήστη με QUIT
+kiwi.on('irc.quit', function(event, network) {
+
+    if (!event || !network || !network.id) return;
+    if (isFchatOwnUser(event, network)) return;
+
+    var quitterNick = String(event.nick || '');
+
+    if (!quitterNick) return;
+
+    if (
+        !kiwi.state ||
+        typeof kiwi.state.getBuffersWithUser !== 'function'
+    ) {
+        return;
     }
 
-    
+    var userBuffers = kiwi.state.getBuffersWithUser(
+        network.id,
+        quitterNick
+    );
+
+    if (!Array.isArray(userBuffers)) return;
+
+    var relevant = userBuffers.some(function(buffer) {
+        return buffer && isFchatChannel(buffer.name);
+    });
+
+    if (!relevant) return;
+
+    playFchatSound('exit');
+});
+
     // =====================================
-    // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
-    // =====================================
-
-    // Έλεγχος αν ο χρήστης είμαστε εμείς
-    function isFchatOwnUser(event, network) {
-        var ownNick = getFchatOwnNick(network);
-        var eventNick = String(event.nick || '');
-
-        return !!(
-            ownNick &&
-            eventNick.toLowerCase() === ownNick.toLowerCase()
-        );
-    }
-
-    // Είσοδος άλλου χρήστη
-    kiwi.on('irc.join', function(event, network) {
-
-        if (!event || !isFchatChannel(event.channel)) return;
-        if (isFchatOwnUser(event, network)) return;
-
-        playFchatSound('join');
-    });
-
-    // Αποχώρηση άλλου χρήστη με PART
-    kiwi.on('irc.part', function(event, network) {
-
-        if (!event || !isFchatChannel(event.channel)) return;
-        if (isFchatOwnUser(event, network)) return;
-
-        playFchatSound('exit');
-    });
-
-    // Αποχώρηση άλλου χρήστη με QUIT
-    kiwi.on('irc.quit', function(event, network) {
-
-        if (!event) return;
-        if (isFchatOwnUser(event, network)) return;
-
-        var channels = event.channels;
-
-        if (!Array.isArray(channels)) return;
-
-        var relevant = channels.some(isFchatChannel);
-        if (!relevant) return;
-
-        playFchatSound('exit');
-    });
-
     // Προσωπικό μήνυμα από άλλον χρήστη
-    kiwi.on('irc.privmsg', function(event, network) {
+    // =====================================
 
-        if (!event) return;
+kiwi.on('irc.privmsg', function(event, network) {
 
-        var target = String(event.target || '');
-        var sender = String(event.nick || '');
-        var ownNick = getFchatOwnNick(network);
+    if (!event) return;
 
-        if (
-            target &&
-            target.charAt(0) !== '#' &&
-            ownNick &&
-            sender.toLowerCase() !== ownNick.toLowerCase() &&
-            target.toLowerCase() === ownNick.toLowerCase()
-        ) {
-            playFchatSound('private');
-        }
+    var target = String(event.target || '');
+    var sender = String(event.nick || '');
+    var ownNick = getFchatOwnNick(network);
+
+    if (
+        target &&
+        target.charAt(0) !== '#' &&
+        ownNick &&
+        sender.toLowerCase() !== ownNick.toLowerCase() &&
+        target.toLowerCase() === ownNick.toLowerCase()
+    ) {
+        playFchatSound('private');
+    }
+});
+
+    // =====================================
+// FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
+// =====================================
+
+// Έλεγχος αν ο χρήστης είμαστε εμείς
+function isFchatOwnUser(event, network) {
+
+    var ownNick = getFchatOwnNick(network);
+    var eventNick = String(event && event.nick || '');
+
+    return !!(
+        ownNick &&
+        eventNick &&
+        eventNick.toLowerCase() === ownNick.toLowerCase()
+    );
+}
+
+// Είσοδος άλλου χρήστη
+kiwi.on('irc.join', function(event, network) {
+
+    if (!event || !isFchatChannel(event.channel)) return;
+    if (isFchatOwnUser(event, network)) return;
+
+    playFchatSound('join');
+});
+
+// Αποχώρηση άλλου χρήστη με PART
+kiwi.on('irc.part', function(event, network) {
+
+    if (!event || !isFchatChannel(event.channel)) return;
+    if (isFchatOwnUser(event, network)) return;
+
+    playFchatSound('exit');
+});
+
+// Αποχώρηση άλλου χρήστη με QUIT
+kiwi.on('irc.quit', function(event, network) {
+
+    if (!event || !network || !network.id) return;
+    if (isFchatOwnUser(event, network)) return;
+
+    var quitterNick = String(event.nick || '');
+
+    if (!quitterNick) return;
+
+    if (
+        !kiwi.state ||
+        typeof kiwi.state.getBuffersWithUser !== 'function'
+    ) {
+        return;
+    }
+
+    var userBuffers = kiwi.state.getBuffersWithUser(
+        network.id,
+        quitterNick
+    );
+
+    if (!Array.isArray(userBuffers)) return;
+
+    var relevant = userBuffers.some(function(buffer) {
+        return buffer && isFchatChannel(buffer.name);
     });
+
+    if (!relevant) return;
+
+    playFchatSound('exit');
+});
+
+// Προσωπικό μήνυμα από άλλον χρήστη
+kiwi.on('irc.privmsg', function(event, network) {
+
+    if (!event) return;
+
+    var target = String(event.target || '');
+    var sender = String(event.nick || '');
+    var ownNick = getFchatOwnNick(network);
+
+    if (
+        target &&
+        target.charAt(0) !== '#' &&
+        ownNick &&
+        sender.toLowerCase() !== ownNick.toLowerCase() &&
+        target.toLowerCase() === ownNick.toLowerCase()
+    ) {
+        playFchatSound('private');
+    }
+});
 
 
     // =====================================
-    // FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
-    // FCHAT + FEMALE
-    // =====================================
+// FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
+// FCHAT + FEMALE
+// =====================================
 
-    kiwi.on('message.render', function(eventObj) {
+kiwi.on('message.render', function(eventObj) {
 
-        var msg = eventObj.message;
+    var msg = eventObj.message;
 
-        if (!msg) return;
+    if (!msg) return;
 
-        var messageText = String(msg.message || '').trim();
-        var messageNick = String(msg.nick || '').trim();
+    var messageText = String(msg.message || '').trim();
+    var messageNick = String(msg.nick || '').trim();
 
-        // Αυτόματα αρχικά modes από τον server
-        if (
-            msg.type === 'mode' &&
-            (
-                /όρισε\s+[+-][A-Za-z]+\s+σε\s+#(?:fchat|female)\b/i.test(messageText) ||
-                /\[[+-][A-Za-z]+\]\s+by\s+.*libera\.chat/i.test(messageText)
-            )
-        ) {
+    // Ειδοποίηση για κατοχυρωμένο nickname
+    if (
+        /This nickname is registered/i.test(messageText) &&
+        /Please choose a different nickname/i.test(messageText)
+    ) {
+        msg.message =
+            'Αυτό το nickname είναι ήδη κατοχυρωμένο. ' +
+            'Παρακαλώ επίλεξε άλλο όνομα και ξαναμπές στο Fchat.';
+
+        return;
+    }
+
+    // Αυτόματα αρχικά modes από τον server
+    if (
+        msg.type === 'mode' &&
+        (
+            /όρισε\s+[+-][A-Za-z]+\s+σε\s+#(?:fchat|female)\b/i.test(messageText) ||
+            /\[[+-][A-Za-z]+\]\s+by\s+.*libera\.chat/i.test(messageText)
+        )
+    ) {
+        msg.ignore = true;
+        return;
+    }
+
+    // Αυτόματες αλλαγές από services
+    if (
+        msg.type === 'mode' &&
+        messageNick.toLowerCase() === 'services'
+    ) {
+        var automaticServiceModes =
+            /δίνει op σε ChanServ/i.test(messageText) ||
+            /όρισε -s σε #(?:fchat|female)\b/i.test(messageText) ||
+            /παίρνει το op από fchat_\w+/i.test(messageText);
+
+        if (automaticServiceModes) {
             msg.ignore = true;
             return;
         }
+    }
 
-        // Αυτόματες αλλαγές από services
-        if (
-            msg.type === 'mode' &&
-            messageNick.toLowerCase() === 'services'
-        ) {
-            var automaticServiceModes =
-                /δίνει op σε ChanServ/i.test(messageText) ||
-                /όρισε -s σε #(?:fchat|female)\b/i.test(messageText) ||
-                /παίρνει το op από fchat_\w+/i.test(messageText);
+    // Αυτόματη είσοδος ChanServ
+    if (/ChanServ μόλις εισήλθε στο κανάλι/i.test(messageText)) {
+        msg.ignore = true;
+        return;
+    }
 
-            if (automaticServiceModes) {
-                msg.ignore = true;
-                return;
-            }
-        }
+    // Αυτόματη αλλαγή θέματος
+    if (/ChanServ άλλαξε το θέμα του καναλιού σε:/i.test(messageText)) {
+        msg.ignore = true;
+        return;
+    }
 
-        // Αυτόματη είσοδος ChanServ
-        if (/ChanServ μόλις εισήλθε στο κανάλι/i.test(messageText)) {
-            msg.ignore = true;
-            return;
-        }
-
-        // Αυτόματη αλλαγή θέματος
-        if (/ChanServ άλλαξε το θέμα του καναλιού σε:/i.test(messageText)) {
-            msg.ignore = true;
-            return;
-        }
-
-        // Αρχικές πληροφορίες καναλιού
-        if (
-            /^Channel modes:/i.test(messageText) ||
-            /^Channel created:/i.test(messageText)
-        ) {
-            msg.ignore = true;
-            return;
-        }
-    });
+    // Αρχικές πληροφορίες καναλιού
+    if (
+        /^Channel modes:/i.test(messageText) ||
+        /^Channel created:/i.test(messageText)
+    ) {
+        msg.ignore = true;
+        return;
+    }
+});
 
     // =====================================
     // FCHAT: ΔΙΑΚΟΠΤΕΣ ΗΧΩΝ
