@@ -302,6 +302,9 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     });
 
+    var fchatNickFallbackTimer = null;
+    var fchatNickFallbackAttempted = false;
+
     // =====================================
     // FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
     // FCHAT + FEMALE
@@ -324,6 +327,34 @@ kiwi.plugin('customise', function(kiwi, log) {
             msg.message =
                 'Αυτό το nickname είναι ήδη κατοχυρωμένο. ' +
                 'Παρακαλώ επίλεξε άλλο όνομα και ξαναμπές στο Fchat.';
+
+            // Μετά την απόρριψη από το NickServ, αν το KiwiIRC έχει βάλει
+            // αυτόματο guest_XXXX, ζήτησε πραγματική αλλαγή nickname σε fchat.
+            if (!fchatNickFallbackAttempted && !fchatNickFallbackTimer) {
+                fchatNickFallbackTimer = setTimeout(function() {
+                    fchatNickFallbackTimer = null;
+
+                    var network = kiwi.state.getActiveNetwork();
+                    if (!network || !network.ircClient ||
+                        typeof network.ircClient.changeNick !== 'function') {
+                        console.warn('[FCHAT NICK] Δεν βρέθηκε διαθέσιμο IRC changeNick API.');
+                        return;
+                    }
+
+                    var currentNick = '';
+                    if (network.ircClient.user && network.ircClient.user.nick) {
+                        currentNick = String(network.ircClient.user.nick);
+                    } else if (network.connection && network.connection.nick) {
+                        currentNick = String(network.connection.nick);
+                    }
+
+                    // Δεν πειράζουμε άλλο nickname, μόνο το αυτόματο guest_XXXX.
+                    if (/^guest_\d+$/i.test(currentNick)) {
+                        fchatNickFallbackAttempted = true;
+                        network.ircClient.changeNick('fchat');
+                    }
+                }, 5000);
+            }
 
             return;
         }
