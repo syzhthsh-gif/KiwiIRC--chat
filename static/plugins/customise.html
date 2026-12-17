@@ -1,3 +1,4 @@
+
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body,
@@ -222,18 +223,10 @@ kiwi.plugin('customise', function(kiwi, log) {
                 return network.connection.nick;
             }
 
-            if (network && network.connection &&
-                network.connection.user &&
-                network.connection.user.nick) {
-                return network.connection.user.nick;
-            }
-
             if (network && network.nick) {
                 return network.nick;
             }
-        } catch (e) {
-            console.warn('[FCHAT NICK]', e);
-        }
+        } catch (e) {}
 
         return nick || '';
     }
