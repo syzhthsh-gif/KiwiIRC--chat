@@ -218,18 +218,20 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     function getFchatOwnNick(network) {
-        try {
-            if (network && network.connection && network.connection.nick) {
-                return network.connection.nick;
-            }
+    try {
+        if (network && network.connection &&
+            network.connection.user &&
+            network.connection.user.nick) {
+            return network.connection.user.nick;
+        }
 
-            if (network && network.nick) {
-                return network.nick;
-            }
-        } catch (e) {}
+        if (network && network.connection && network.connection.nick) {
+            return network.connection.nick;
+        }
 
-        return nick || '';
-    }
+        if (network && network.nick) {
+            return network.nick;
+        }
 
     // =====================================
     // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
