@@ -1,4 +1,3 @@
-
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body,
@@ -219,6 +218,16 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     function getFchatOwnNick(network) {
         try {
+            // Προτίμησε το πραγματικό nickname της τρέχουσας IRC σύνδεσης.
+            if (
+                network &&
+                network.connection &&
+                network.connection.user &&
+                network.connection.user.nick
+            ) {
+                return network.connection.user.nick;
+            }
+
             if (network && network.connection && network.connection.nick) {
                 return network.connection.nick;
             }
@@ -226,7 +235,9 @@ kiwi.plugin('customise', function(kiwi, log) {
             if (network && network.nick) {
                 return network.nick;
             }
-        } catch (e) {}
+        } catch (e) {
+            console.warn('[FCHAT NICK]', e);
+        }
 
         return nick || '';
     }
