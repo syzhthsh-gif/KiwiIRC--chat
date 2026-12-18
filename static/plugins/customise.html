@@ -291,6 +291,33 @@ kiwi.plugin('customise', function(kiwi, log) {
         return ownNicks;
     }
 
+    // Συμβατή συνάρτηση για τις υπόλοιπες λειτουργίες του Fchat.
+    // Χρησιμοποιείται από το nickname timer και τα προσωπικά μηνύματα.
+    function getFchatOwnNick(network) {
+        try {
+            if (
+                network &&
+                network.connection &&
+                network.connection.user &&
+                network.connection.user.nick
+            ) {
+                return network.connection.user.nick;
+            }
+
+            if (network && network.connection && network.connection.nick) {
+                return network.connection.nick;
+            }
+
+            if (network && network.nick) {
+                return network.nick;
+            }
+        } catch (e) {
+            console.warn('[FCHAT NICK]', e);
+        }
+
+        return nick || '';
+    }
+
     // =====================================
     // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
     // =====================================
