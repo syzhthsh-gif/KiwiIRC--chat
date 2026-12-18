@@ -839,12 +839,12 @@ kiwi.plugin('customise', function(kiwi, log) {
             window.location.reload();
         });
 
-    // Χρονικό όριο σύνδεσης: 10 δευτερόλεπτα
+    // Χρονικό όριο σύνδεσης: 30 δευτερόλεπτα
     setTimeout(function() {
         if (!connected) {
             showFailure();
         }
-    }, 10000);
+    }, 30000);
 
 });
 </script>
