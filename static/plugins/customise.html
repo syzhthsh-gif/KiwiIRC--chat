@@ -216,85 +216,9 @@ kiwi.plugin('customise', function(kiwi, log) {
     // FCHAT: ΑΝΑΓΝΩΡΙΣΗ ΔΙΚΟΥ ΜΑΣ NICK
     // =====================================
 
-    function getFchatOwnNicks(network, ircEventObj) {
-        var ownNicks = [];
-
-        function addNick(value) {
-            if (typeof value !== 'string') return;
-
-            value = value.trim();
-            if (!value) return;
-
-            var lowerNick = value.toLowerCase();
-
-            if (ownNicks.indexOf(lowerNick) === -1) {
-                ownNicks.push(lowerNick);
-            }
-        }
-
-        function readClient(client) {
-            if (!client) return;
-
-            try {
-                if (client.user && client.user.nick) {
-                    addNick(client.user.nick);
-                }
-
-                if (client.connection && client.connection.user &&
-                    client.connection.user.nick) {
-                    addNick(client.connection.user.nick);
-                }
-
-                if (client.connection && client.connection.nick) {
-                    addNick(client.connection.nick);
-                }
-
-                if (client.nick) {
-                    addNick(client.nick);
-                }
-            } catch (e) {
-                console.warn('[FCHAT NICK]', e);
-            }
-        }
-
-        // Το IRC client περιέχει το πραγματικό nickname μετά τη σύνδεση.
-        if (network) {
-            readClient(network.ircClient);
-            readClient(network.client);
-
-            try {
-                if (network.connection) {
-                    if (network.connection.user &&
-                        network.connection.user.nick) {
-                        addNick(network.connection.user.nick);
-                    }
-
-                    addNick(network.connection.nick);
-                }
-
-                addNick(network.nick);
-            } catch (e) {
-                console.warn('[FCHAT NICK]', e);
-            }
-        }
-
-        // Το τρίτο όρισμα παρέχεται από το event bus του KiwiIRC.
-        readClient(ircEventObj);
-        if (ircEventObj) {
-            readClient(ircEventObj.client);
-            readClient(ircEventObj.ircClient);
-        }
-
-        // Κρατάμε και το nickname που δόθηκε στο URL ως επιπλέον έλεγχο.
-        addNick(nick);
-
-        return ownNicks;
-    }
-
-    // Συμβατή συνάρτηση για τις υπόλοιπες λειτουργίες του Fchat.
-    // Χρησιμοποιείται από το nickname timer και τα προσωπικά μηνύματα.
     function getFchatOwnNick(network) {
         try {
+            // Προτίμησε το πραγματικό nickname της τρέχουσας IRC σύνδεσης.
             if (
                 network &&
                 network.connection &&
@@ -322,20 +246,17 @@ kiwi.plugin('customise', function(kiwi, log) {
     // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
     // =====================================
 
-    kiwi.on('irc.join', function(event, network, ircEventObj) {
+    kiwi.on('irc.join', function(event, network) {
         if (!event || !isFchatChannel(event.channel)) return;
 
-        var eventNick = String(event.nick || '').trim().toLowerCase();
-        if (!eventNick) return;
+        var ownNick = getFchatOwnNick(network);
+        var eventNick = String(event.nick || '');
 
-        var ownNicks = getFchatOwnNicks(network, ircEventObj);
-
-        // Αν δεν έχει επιβεβαιωθεί ακόμη το δικό μας nick, δεν παίζουμε
-        // ήχο. Έτσι αποφεύγεται ο ήχος στη δική μας αρχική είσοδο.
-        if (!ownNicks.length) return;
-
-        // Σύγκριση με όλα τα διαθέσιμα στοιχεία nickname της σύνδεσης.
-        if (ownNicks.indexOf(eventNick) !== -1) {
+        if (
+            ownNick &&
+            eventNick &&
+            eventNick.toLowerCase() === ownNick.toLowerCase()
+        ) {
             return;
         }
 
