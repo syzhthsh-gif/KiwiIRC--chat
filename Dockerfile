@@ -1,5 +1,5 @@
 
-FROM golang:1.20-alpine3.20 AS builder
+FROM golang:1.20-alpine3.19 AS builder
 
 RUN apk add --no-cache git make build-base
 
