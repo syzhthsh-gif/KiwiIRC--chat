@@ -782,20 +782,10 @@ kiwi.plugin('customise', function(kiwi, log) {
             { once: true }
         );
     }
-    // =====================================
+  
+// =====================================
     // ΟΘΟΝΗ ΦΟΡΤΩΣΗΣ
     // =====================================
-
-    // Χρόνος καθυστέρησης εισόδου στα rooms (δευτερόλεπτα)
-    var FCHAT_JOIN_DELAY = 2;
-
-    var joinedFchatRooms = {
-        '#fchat': false,
-        '#female': false
-    };
-
-    var fchatJoinStarted = false;
-    var fchatJoinTimer = null;
 
     var overlay = document.createElement('div');
     overlay.id = 'fchat-loading';
@@ -832,58 +822,15 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     }
 
-    function startFchatChannelJoin() {
-        if (fchatJoinStarted) return;
-
-        fchatJoinStarted = true;
-
-        fchatJoinTimer = setTimeout(function() {
-            if (!joinedFchatRooms['#fchat']) {
-                kiwi.emit('input.raw', '/join #fchat');
-            }
-
-            if (!joinedFchatRooms['#female']) {
-                kiwi.emit('input.raw', '/join #female');
-            }
-        }, Math.max(0, Number(FCHAT_JOIN_DELAY) || 0) * 1000);
-    }
-
     // Επιτυχής σύνδεση IRC
     kiwi.once('irc.raw.001', function() {
         connected = true;
-
-        startFchatChannelJoin();
 
         setTimeout(function() {
             if (overlay.parentNode) {
                 overlay.remove();
             }
         }, 1000);
-    });
-
-    // Καταγραφή επιτυχούς εισόδου στα rooms
-    kiwi.on('irc.join', function(event, network) {
-        if (!event || !event.channel) return;
-
-        var channel = String(event.channel).toLowerCase();
-
-        if (
-            channel !== '#fchat' &&
-            channel !== '#female'
-        ) {
-            return;
-        }
-
-        var ownNick = getFchatOwnNick(network);
-        var eventNick = String(event.nick || '');
-
-        if (
-            ownNick &&
-            eventNick &&
-            ownNick.toLowerCase() === eventNick.toLowerCase()
-        ) {
-            joinedFchatRooms[channel] = true;
-        }
     });
 
     // Επανάληψη σύνδεσης
