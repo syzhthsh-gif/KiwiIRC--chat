@@ -9,7 +9,7 @@ body * {
     position: fixed;
     inset: 0;
     z-index: 2147483647;
-    background: #fff;
+    background: #79c7d2;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -17,14 +17,15 @@ body * {
     gap: 18px;
     font-family: Georgia, serif;
     font-size: 17px;
-    color: #333;
+    color: #fff;
+    text-align: center;
 }
 
 .fchat-spinner {
     width: 44px;
     height: 44px;
-    border: 4px solid #e5e5e5;
-    border-top-color: #333;
+    border: 4px solid rgba(255,255,255,0.35);
+    border-top-color: #fff;
     border-radius: 50%;
     animation: fchat-spin 0.8s linear infinite;
 }
@@ -784,7 +785,7 @@ kiwi.plugin('customise', function(kiwi, log) {
     }
 
     // =====================================
-    // ΟΘΟΝΗ ΦΟΡΤΩΣΗΣ
+    // ΟΘΟΝΗ ΦΟΡΤΩΣΗΣ - ΑΝΑΜΟΝΗ ΓΙΑ #FCHAT ΚΑΙ #FEMALE
     // =====================================
 
     var overlay = document.createElement('div');
@@ -799,9 +800,32 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     var connected = false;
     var finished = false;
+    var joinedFchatRooms = {
+        '#fchat': false,
+        '#female': false
+    };
+
+    function removeFchatLoading() {
+        if (finished) return;
+        finished = true;
+
+        if (overlay.parentNode) {
+            overlay.remove();
+        }
+    }
+
+    function checkFchatRoomsReady() {
+        if (
+            connected &&
+            joinedFchatRooms['#fchat'] &&
+            joinedFchatRooms['#female']
+        ) {
+            removeFchatLoading();
+        }
+    }
 
     function showFailure() {
-        if (connected || finished) return;
+        if (finished) return;
 
         finished = true;
 
@@ -814,7 +838,7 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
 
         if (message) {
-            message.textContent = 'Δεν ήταν δυνατή η σύνδεση.';
+            message.textContent = 'Δεν ολοκληρώθηκε η σύνδεση στα κανάλια.';
         }
 
         if (retry) {
@@ -822,29 +846,48 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     }
 
-    // Επιτυχής σύνδεση IRC
+    // Επιτυχής σύνδεση IRC.
+    // Η οθόνη παραμένει μέχρι να μπούμε και στα δύο rooms.
     kiwi.once('irc.raw.001', function() {
         connected = true;
-
-        setTimeout(function() {
-            if (overlay.parentNode) {
-                overlay.remove();
-            }
-        }, 1000);
+        checkFchatRoomsReady();
     });
 
-    // Επανάληψη σύνδεσης
+    // Επιβεβαίωση ότι μπήκε ο δικός μας χρήστης στο κάθε κανάλι.
+    kiwi.on('irc.join', function(event, network) {
+        if (!event || !event.channel || !event.nick) return;
+
+        var channel = String(event.channel).toLowerCase();
+
+        if (!Object.prototype.hasOwnProperty.call(joinedFchatRooms, channel)) {
+            return;
+        }
+
+        var ownNick = getFchatOwnNick(network);
+
+        if (
+            !ownNick ||
+            String(event.nick).toLowerCase() !== String(ownNick).toLowerCase()
+        ) {
+            return;
+        }
+
+        joinedFchatRooms[channel] = true;
+        checkFchatRoomsReady();
+    });
+
+    // Επανάληψη σύνδεσης αν δεν ολοκληρωθεί η είσοδος στα rooms.
     document.getElementById('fchat-retry')
         .addEventListener('click', function() {
             window.location.reload();
         });
 
-    // Χρονικό όριο σύνδεσης: 30 δευτερόλεπτα
+    // Ανώτατο όριο αναμονής: 40 δευτερόλεπτα.
     setTimeout(function() {
-        if (!connected) {
+        if (!finished) {
             showFailure();
         }
-    }, 30000);
+    }, 40000);
 
 });
 </script>
