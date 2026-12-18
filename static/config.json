@@ -1,4 +1,3 @@
-
 {
     "windowTitle": "Kiwi IRC - The web IRC client",
     "startupScreen": "welcome",
@@ -17,7 +16,7 @@
         { "name": "Elite", "url": "static/themes/elite" }
     ],
     "startupOptions": {
-        "channel": "#fchat,#female",
+        "channel": "#fchat",
         "autoConnect": true
     },
     "embedly": {
@@ -31,4 +30,5 @@
         }
     ]
 }
+
 
