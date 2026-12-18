@@ -782,7 +782,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             { once: true }
         );
     }
-
     // =====================================
     // ΟΘΟΝΗ ΦΟΡΤΩΣΗΣ
     // =====================================
@@ -869,8 +868,8 @@ kiwi.plugin('customise', function(kiwi, log) {
         var channel = String(event.channel).toLowerCase();
 
         if (
-            channel !== '#female' &&
-            channel !== '#fchat'
+            channel !== '#fchat' &&
+            channel !== '#female'
         ) {
             return;
         }
