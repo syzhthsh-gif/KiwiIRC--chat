@@ -1,3 +1,4 @@
+
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body,
@@ -103,6 +104,17 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     var params = new URLSearchParams(window.location.search);
     var nick = params.get('nick');
+
+    // =====================================
+    // FCHAT: ΡΥΘΜΙΣΗ ΧΡΟΝΟΥ ΕΙΣΟΔΟΥ ΣΤΑ ΚΑΝΑΛΙΑ
+    // =====================================
+
+    // Χρόνος αναμονής πριν από την εντολή JOIN (σε δευτερόλεπτα).
+    // 0 = άμεση είσοδος, 2 = αναμονή 2 δευτερολέπτων, κ.ο.κ.
+    var FCHAT_JOIN_DELAY = 2;
+
+    var fchatJoinTimer = null;
+    var fchatJoinStarted = false;
 
     // =====================================
     // FCHAT: ΡΥΘΜΙΣΕΙΣ ΗΧΩΝ
@@ -219,7 +231,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     function getFchatOwnNick(network) {
         try {
-            // Προτίμησε το πραγματικό nickname της τρέχουσας IRC σύνδεσης.
             if (
                 network &&
                 network.connection &&
@@ -337,7 +348,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         var currentNick = getFchatOwnNick(fchatNickNetwork);
 
-        // Αν ο χρήστης άλλαξε nickname, ακυρώνεται.
         if (
             currentNick &&
             currentNick.toLowerCase() !== fchatNickOriginal.toLowerCase()
@@ -352,7 +362,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         fchatNickPending = false;
         fchatNickRetryCount = 0;
 
-        // Αποστολή εντολής αλλαγής nickname μέσω KiwiIRC.
         kiwi.emit('input.raw', '/nick ' + newNick);
 
         fchatNickTimer = null;
@@ -370,7 +379,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         fchatNickPending = true;
 
-        // Πρώτη αναμονή: 10 δευτερόλεπτα.
         fchatNickTimer = setTimeout(function() {
             if (!fchatNickPending) return;
 
@@ -384,7 +392,6 @@ kiwi.plugin('customise', function(kiwi, log) {
                 return;
             }
 
-            // Δεύτερη αναμονή: 20 δευτερόλεπτα.
             fchatNickTimer = setTimeout(function() {
                 sendFchatNickChange();
             }, FCHAT_NICK_CHANGE_DELAY * 1000);
@@ -392,7 +399,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         }, FCHAT_NICK_WARNING_DELAY * 1000);
     }
 
-    // Αν αλλάξει το δικό μας nickname, ακυρώνεται η αναμονή.
     kiwi.on('irc.nick', function(event, network) {
         if (!fchatNickPending && !fchatNickAutoChanging) return;
 
@@ -414,8 +420,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     });
 
-    // Αν το τυχαίο nickname χρησιμοποιείται ήδη,
-    // δοκιμάζεται άλλο τυχαίο nickname.
     kiwi.on('irc.raw.433', function(command, event, network) {
         if (!fchatNickAutoChanging) return;
 
@@ -453,7 +457,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         var messageText = String(msg.message || '').trim();
         var messageNick = String(msg.nick || '').trim();
 
-        // Έλεγχος ελληνικού ή αγγλικού μηνύματος NickServ.
         if (
             messageNick.toLowerCase() === 'nickserv' &&
             (
@@ -472,7 +475,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             return;
         }
 
-        // Αυτόματα αρχικά modes από τον server
         if (
             msg.type === 'mode' &&
             (
@@ -484,7 +486,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             return;
         }
 
-        // Αυτόματες αλλαγές από services
         if (
             msg.type === 'mode' &&
             messageNick.toLowerCase() === 'services'
@@ -500,19 +501,16 @@ kiwi.plugin('customise', function(kiwi, log) {
             }
         }
 
-        // Αυτόματη είσοδος ChanServ
         if (/ChanServ μόλις εισήλθε στο κανάλι/i.test(messageText)) {
             msg.ignore = true;
             return;
         }
 
-        // Αυτόματη αλλαγή θέματος
         if (/ChanServ άλλαξε το θέμα του καναλιού σε:/i.test(messageText)) {
             msg.ignore = true;
             return;
         }
 
-        // Αρχικές πληροφορίες καναλιού
         if (
             /^Channel modes:/i.test(messageText) ||
             /^Channel created:/i.test(messageText)
@@ -846,10 +844,36 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     }
 
+    // =====================================
+    // FCHAT: ΕΙΣΟΔΟΣ ΣΤΑ ΚΑΝΑΛΙΑ ΜΕ ΚΑΘΥΣΤΕΡΗΣΗ
+    // =====================================
+
+    function startFchatChannelJoin() {
+        if (fchatJoinStarted) return;
+
+        fchatJoinStarted = true;
+
+        fchatJoinTimer = setTimeout(function() {
+            // Αν έχει γίνει ήδη είσοδος σε κάποιο κανάλι,
+            // δεν στέλνουμε δεύτερη εντολή JOIN για αυτό.
+            if (!joinedFchatRooms['#fchat']) {
+                kiwi.emit('input.raw', '/join #fchat');
+            }
+
+            if (!joinedFchatRooms['#female']) {
+                kiwi.emit('input.raw', '/join #female');
+            }
+
+            fchatJoinTimer = null;
+        }, Math.max(0, Number(FCHAT_JOIN_DELAY) || 0) * 1000);
+    }
+
     // Επιτυχής σύνδεση IRC.
-    // Η οθόνη παραμένει μέχρι να μπούμε και στα δύο rooms.
+    // Ξεκινά η αντίστροφη μέτρηση πριν από τις εντολές JOIN.
     kiwi.once('irc.raw.001', function() {
         connected = true;
+
+        startFchatChannelJoin();
         checkFchatRoomsReady();
     });
 
