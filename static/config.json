@@ -16,7 +16,7 @@
         { "name": "Elite", "url": "static/themes/elite" }
     ],
     "startupOptions": {
-        "channel": "#fchat",
+        "channel": "#fchat,#female",
         "autoConnect": true
     },
     "embedly": {
