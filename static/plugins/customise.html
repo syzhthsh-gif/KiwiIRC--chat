@@ -7,7 +7,6 @@ body * {
 
 /* =====================================
    FCHAT: IRC ΧΡΩΜΑΤΑ ΣΤΟ TOPIC
-   Υποστήριξη 16 χρωμάτων και background
    ===================================== */
 
 .kiwi-header-topic .irc-fg-colour-white { color: #FFFFFF !important; }
@@ -472,7 +471,7 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     // =====================================
     // FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
-    // FCHAT + FEMALE
+    // ΚΑΙ ΕΛΕΓΧΟΣ ΕΠΙΤΥΧΟΥΣ IDENTIFY
     // =====================================
 
     kiwi.on('message.render', function(eventObj) {
@@ -483,6 +482,23 @@ kiwi.plugin('customise', function(kiwi, log) {
         var messageText = String(msg.message || '').trim();
         var messageNick = String(msg.nick || '').trim();
 
+        // ΕΠΙΤΥΧΗΣ ΑΝΑΓΝΩΡΙΣΗ NICKSERV:
+        // Ακυρώνεται ο χρονοδιακόπτης αλλαγής nickname.
+        if (
+            messageNick.toLowerCase() === 'nickserv' &&
+            (
+                /You are now identified/i.test(messageText) ||
+                /You have logged in using NickServ/i.test(messageText) ||
+                /Έχετε συνδεθεί ως/i.test(messageText)
+            )
+        ) {
+            cancelFchatNickChange();
+            return;
+        }
+
+        // ΚΑΤΟΧΥΡΩΜΕΝΟ NICKNAME:
+        // Ξεκινά ο χρονοδιακόπτης μόνο όταν έρθει
+        // το συγκεκριμένο προειδοποιητικό μήνυμα.
         if (
             messageNick.toLowerCase() === 'nickserv' &&
             (
