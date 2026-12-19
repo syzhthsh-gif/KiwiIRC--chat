@@ -5,6 +5,45 @@ body * {
     font-weight: 700 !important;
 }
 
+/* =====================================
+   FCHAT: IRC ΧΡΩΜΑΤΑ ΣΤΟ TOPIC
+   Υποστήριξη 16 χρωμάτων και background
+   ===================================== */
+
+.kiwi-header-topic .irc-fg-colour-white { color: #FFFFFF !important; }
+.kiwi-header-topic .irc-fg-colour-black { color: #000000 !important; }
+.kiwi-header-topic .irc-fg-colour-blue { color: #00007F !important; }
+.kiwi-header-topic .irc-fg-colour-green { color: #009300 !important; }
+.kiwi-header-topic .irc-fg-colour-light-red { color: #FF0000 !important; }
+.kiwi-header-topic .irc-fg-colour-brown { color: #7F0000 !important; }
+.kiwi-header-topic .irc-fg-colour-purple { color: #9C009C !important; }
+.kiwi-header-topic .irc-fg-colour-orange { color: #FC7F00 !important; }
+.kiwi-header-topic .irc-fg-colour-yellow { color: #FFFF00 !important; }
+.kiwi-header-topic .irc-fg-colour-light-green { color: #00FC00 !important; }
+.kiwi-header-topic .irc-fg-colour-cyan { color: #009393 !important; }
+.kiwi-header-topic .irc-fg-colour-light-cyan { color: #00FFFF !important; }
+.kiwi-header-topic .irc-fg-colour-light-blue { color: #0000FC !important; }
+.kiwi-header-topic .irc-fg-colour-pink { color: #FF00FF !important; }
+.kiwi-header-topic .irc-fg-colour-grey { color: #7F7F7F !important; }
+.kiwi-header-topic .irc-fg-colour-light-grey { color: #D2D2D2 !important; }
+
+.kiwi-header-topic .irc-bg-colour-white { background-color: #FFFFFF !important; }
+.kiwi-header-topic .irc-bg-colour-black { background-color: #000000 !important; }
+.kiwi-header-topic .irc-bg-colour-blue { background-color: #00007F !important; }
+.kiwi-header-topic .irc-bg-colour-green { background-color: #009300 !important; }
+.kiwi-header-topic .irc-bg-colour-light-red { background-color: #FF0000 !important; }
+.kiwi-header-topic .irc-bg-colour-brown { background-color: #7F0000 !important; }
+.kiwi-header-topic .irc-bg-colour-purple { background-color: #9C009C !important; }
+.kiwi-header-topic .irc-bg-colour-orange { background-color: #FC7F00 !important; }
+.kiwi-header-topic .irc-bg-colour-yellow { background-color: #FFFF00 !important; }
+.kiwi-header-topic .irc-bg-colour-light-green { background-color: #00FC00 !important; }
+.kiwi-header-topic .irc-bg-colour-cyan { background-color: #009393 !important; }
+.kiwi-header-topic .irc-bg-colour-light-cyan { background-color: #00FFFF !important; }
+.kiwi-header-topic .irc-bg-colour-light-blue { background-color: #0000FC !important; }
+.kiwi-header-topic .irc-bg-colour-pink { background-color: #FF00FF !important; }
+.kiwi-header-topic .irc-bg-colour-grey { background-color: #7F7F7F !important; }
+.kiwi-header-topic .irc-bg-colour-light-grey { background-color: #D2D2D2 !important; }
+
 #fchat-loading {
     position: fixed;
     inset: 0;
@@ -218,7 +257,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     function getFchatOwnNick(network) {
         try {
-            // Προτίμησε το πραγματικό nickname της τρέχουσας IRC σύνδεσης.
             if (
                 network &&
                 network.connection &&
@@ -336,7 +374,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         var currentNick = getFchatOwnNick(fchatNickNetwork);
 
-        // Αν ο χρήστης άλλαξε nickname, ακυρώνεται.
         if (
             currentNick &&
             currentNick.toLowerCase() !== fchatNickOriginal.toLowerCase()
@@ -351,7 +388,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         fchatNickPending = false;
         fchatNickRetryCount = 0;
 
-        // Αποστολή εντολής αλλαγής nickname μέσω KiwiIRC.
         kiwi.emit('input.raw', '/nick ' + newNick);
 
         fchatNickTimer = null;
@@ -369,7 +405,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         fchatNickPending = true;
 
-        // Πρώτη αναμονή: 10 δευτερόλεπτα.
         fchatNickTimer = setTimeout(function() {
             if (!fchatNickPending) return;
 
@@ -383,7 +418,6 @@ kiwi.plugin('customise', function(kiwi, log) {
                 return;
             }
 
-            // Δεύτερη αναμονή: 20 δευτερόλεπτα.
             fchatNickTimer = setTimeout(function() {
                 sendFchatNickChange();
             }, FCHAT_NICK_CHANGE_DELAY * 1000);
@@ -391,7 +425,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         }, FCHAT_NICK_WARNING_DELAY * 1000);
     }
 
-    // Αν αλλάξει το δικό μας nickname, ακυρώνεται η αναμονή.
     kiwi.on('irc.nick', function(event, network) {
         if (!fchatNickPending && !fchatNickAutoChanging) return;
 
@@ -413,8 +446,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     });
 
-    // Αν το τυχαίο nickname χρησιμοποιείται ήδη,
-    // δοκιμάζεται άλλο τυχαίο nickname.
     kiwi.on('irc.raw.433', function(command, event, network) {
         if (!fchatNickAutoChanging) return;
 
@@ -452,7 +483,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         var messageText = String(msg.message || '').trim();
         var messageNick = String(msg.nick || '').trim();
 
-        // Έλεγχος ελληνικού ή αγγλικού μηνύματος NickServ.
         if (
             messageNick.toLowerCase() === 'nickserv' &&
             (
@@ -471,7 +501,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             return;
         }
 
-        // Αυτόματα αρχικά modes από τον server
         if (
             msg.type === 'mode' &&
             (
@@ -483,7 +512,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             return;
         }
 
-        // Αυτόματες αλλαγές από services
         if (
             msg.type === 'mode' &&
             messageNick.toLowerCase() === 'services'
@@ -499,19 +527,16 @@ kiwi.plugin('customise', function(kiwi, log) {
             }
         }
 
-        // Αυτόματη είσοδος ChanServ
         if (/ChanServ μόλις εισήλθε στο κανάλι/i.test(messageText)) {
             msg.ignore = true;
             return;
         }
 
-        // Αυτόματη αλλαγή θέματος
         if (/ChanServ άλλαξε το θέμα του καναλιού σε:/i.test(messageText)) {
             msg.ignore = true;
             return;
         }
 
-        // Αρχικές πληροφορίες καναλιού
         if (
             /^Channel modes:/i.test(messageText) ||
             /^Channel created:/i.test(messageText)
@@ -782,8 +807,8 @@ kiwi.plugin('customise', function(kiwi, log) {
             { once: true }
         );
     }
-  
-// =====================================
+
+    // =====================================
     // ΟΘΟΝΗ ΦΟΡΤΩΣΗΣ
     // =====================================
 
@@ -839,7 +864,7 @@ kiwi.plugin('customise', function(kiwi, log) {
             window.location.reload();
         });
 
-    // Χρονικό όριο σύνδεσης: 30 δευτερόλεπτα
+    // Χρονικό όριο σύνδεσης: 90 δευτερόλεπτα
     setTimeout(function() {
         if (!connected) {
             showFailure();
