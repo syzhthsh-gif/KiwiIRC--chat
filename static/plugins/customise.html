@@ -254,30 +254,40 @@ kiwi.plugin('customise', function(kiwi, log) {
     // FCHAT: ΑΝΑΓΝΩΡΙΣΗ ΔΙΚΟΥ ΜΑΣ NICK
     // =====================================
 
-    function getFchatOwnNick(network) {
-        try {
-            if (
-                network &&
-                network.connection &&
-                network.connection.user &&
-                network.connection.user.nick
-            ) {
-                return network.connection.user.nick;
-            }
-
-            if (network && network.connection && network.connection.nick) {
-                return network.connection.nick;
-            }
-
-            if (network && network.nick) {
-                return network.nick;
-            }
-        } catch (e) {
-            console.warn('[FCHAT NICK]', e);
+function getFchatOwnNick(network) {
+    try {
+        // Πρώτα ελέγχουμε το πραγματικό IRC nickname
+        if (
+            network &&
+            network.ircClient &&
+            network.ircClient.user &&
+            network.ircClient.user.nick
+        ) {
+            return network.ircClient.user.nick;
         }
 
-        return nick || '';
+        if (
+            network &&
+            network.connection &&
+            network.connection.user &&
+            network.connection.user.nick
+        ) {
+            return network.connection.user.nick;
+        }
+
+        if (network && network.connection && network.connection.nick) {
+            return network.connection.nick;
+        }
+
+        if (network && network.nick) {
+            return network.nick;
+        }
+    } catch (e) {
+        console.warn('[FCHAT NICK]', e);
     }
+
+    return nick || '';
+}
 
     // =====================================
     // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
