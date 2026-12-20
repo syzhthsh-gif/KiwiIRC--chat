@@ -289,12 +289,29 @@ function getFchatOwnNick(network) {
     return nick || '';
 }
 
-    // =====================================
+// =====================================
     // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
     // =====================================
 
+    // Παρακολούθηση πρώτης εισόδου ανά κανάλι
+    var fchatFirstJoinSeen = {};
+
     kiwi.on('irc.join', function(event, network) {
         if (!event || !isFchatChannel(event.channel)) return;
+
+        var channel = String(event.channel).toLowerCase();
+        var networkId = network && network.id
+            ? network.id
+            : 'default';
+
+        var joinKey = networkId + ':' + channel;
+
+        // Αγνοούμε το πρώτο JOIN event,
+        // που κανονικά είναι η δική μας είσοδος.
+        if (!fchatFirstJoinSeen[joinKey]) {
+            fchatFirstJoinSeen[joinKey] = true;
+            return;
+        }
 
         var ownNick = getFchatOwnNick(network);
         var eventNick = String(event.nick || '');
@@ -346,6 +363,7 @@ function getFchatOwnNick(network) {
             playFchatSound('private');
         }
     });
+
 
     // =====================================
     // FCHAT: ΚΑΤΟΧΥΡΩΜΕΝΟ NICKNAME
