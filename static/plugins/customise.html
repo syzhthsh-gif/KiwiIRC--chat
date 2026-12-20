@@ -293,17 +293,22 @@ function getFchatOwnNick(network) {
     // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
     // =====================================
 
-    kiwi.on('irc.join', function(event, network, ircEventObj) {
+// =====================================
+// FCHAT: JOIN EVENT DEBUG
+// =====================================
+
+kiwi.on('irc.join', function(event, network, ircEventObj) {
     if (!event || !isFchatChannel(event.channel)) return;
 
-    console.log('[FCHAT JOIN DEBUG]', {
-        event: event,
+    console.log('[FCHAT JOIN VALUES]', {
+        channel: event.channel,
+        eventNick: event.nick,
         ownNick: getFchatOwnNick(network),
         ircClientNick: network && network.ircClient &&
             network.ircClient.user && network.ircClient.user.nick,
-        connectionNick: network && network.connection &&
-            network.connection.user && network.connection.user.nick,
-        ircEventObj: ircEventObj
+        prefix: ircEventObj && ircEventObj.prefix,
+        command: ircEventObj && ircEventObj.command,
+        params: ircEventObj && ircEventObj.params
     });
 
     playFchatSound('join');
