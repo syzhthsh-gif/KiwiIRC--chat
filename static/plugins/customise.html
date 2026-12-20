@@ -293,10 +293,6 @@ function getFchatOwnNick(network) {
     // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
     // =====================================
 
-// =====================================
-// FCHAT: JOIN SOUND
-// =====================================
-
 kiwi.on('irc.join', function(event, network) {
     if (!event || !isFchatChannel(event.channel)) return;
 
