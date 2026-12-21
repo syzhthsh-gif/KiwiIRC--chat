@@ -22,7 +22,6 @@
     "startupOptions": {
         "channel": "#fchat,#female",
         "autoConnect": true
-        "nick": "fchat_??"
     },
     "embedly": {
         "key": ""
