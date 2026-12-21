@@ -3,6 +3,7 @@
     "startupScreen": "welcome",
     "kiwiServer": "https://kiwiirc-chat.onrender.com/webirc/kiwiirc/",
     "restricted": false,
+    "autoReconnect": true,
     "theme": "Osprey",
     "themes": [
         { "name": "Default", "url": "static/themes/default" },
