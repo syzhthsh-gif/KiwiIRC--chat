@@ -1,5 +1,5 @@
 {
-    "windowTitle": "Fchat",
+    "windowTitle": "Kiwi IRC - The web IRC client",
     "startupScreen": "welcome",
     "kiwiServer": "https://kiwiirc-chat.onrender.com/webirc/kiwiirc/",
     "restricted": false,
