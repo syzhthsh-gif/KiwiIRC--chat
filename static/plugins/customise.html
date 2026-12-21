@@ -251,58 +251,75 @@ kiwi.plugin('customise', function(kiwi, log) {
     }
 
     // =====================================
-    // FCHAT: ΑΝΑΓΝΩΡΙΣΗ ΔΙΚΟΥ ΜΑΣ NICK
-    // =====================================
+// FCHAT: ΑΝΑΓΝΩΡΙΣΗ ΔΙΚΟΥ ΜΑΣ NICK
+// =====================================
 
-function getFchatOwnNick(network) {
+function getFchatOwnNicks(network) {
+    var ownNicks = [];
+
+    function addNick(value) {
+        value = String(value || '').trim().toLowerCase();
+
+        if (value && ownNicks.indexOf(value) === -1) {
+            ownNicks.push(value);
+        }
+    }
+
     try {
-        // Πρώτα ελέγχουμε το πραγματικό IRC nickname
-        if (
-            network &&
-            network.ircClient &&
-            network.ircClient.user &&
-            network.ircClient.user.nick
-        ) {
-            return network.ircClient.user.nick;
-        }
+        if (network) {
+            // Πραγματικό nickname του IRC client.
+            if (network.ircClient && network.ircClient.user) {
+                addNick(network.ircClient.user.nick);
+            }
 
-        if (
-            network &&
-            network.connection &&
-            network.connection.user &&
-            network.connection.user.nick
-        ) {
-            return network.connection.user.nick;
-        }
+            // Nickname από το Kiwi connection.
+            if (network.connection) {
+                addNick(network.connection.nick);
 
-        if (network && network.connection && network.connection.nick) {
-            return network.connection.nick;
-        }
+                if (network.connection.user) {
+                    addNick(network.connection.user.nick);
+                }
+            }
 
-        if (network && network.nick) {
-            return network.nick;
+            addNick(network.nick);
         }
     } catch (e) {
         console.warn('[FCHAT NICK]', e);
     }
 
-    return nick || '';
+    // Εφεδρικό nickname από το URL.
+    addNick(nick);
+
+    return ownNicks;
+}
+
+// Διατηρούμε τη συνάρτηση γιατί χρησιμοποιείται και σε άλλα σημεία
+// του customise.html (NickServ και PRIVATE μηνύματα).
+function getFchatOwnNick(network) {
+    var ownNicks = getFchatOwnNicks(network);
+    return ownNicks.length ? ownNicks[0] : '';
+}
+
+// Έλεγχος όλων των διαθέσιμων nicknames, ειδικά μετά από reconnect.
+function isFchatOwnJoin(eventNick, network) {
+    eventNick = String(eventNick || '').trim().toLowerCase();
+
+    if (!eventNick) return false;
+
+    return getFchatOwnNicks(network).indexOf(eventNick) !== -1;
 }
 
 // =====================================
-    // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
-    // =====================================
+// FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
+// =====================================
 
 kiwi.on('irc.join', function(event, network) {
     if (!event || !isFchatChannel(event.channel)) return;
 
-    var eventNick = String(event.nick || '').toLowerCase();
-    var ownNick = String(getFchatOwnNick(network) || '').toLowerCase();
+    // Δεν παίζει ήχος όταν το JOIN είναι του ίδιου του χρήστη.
+    if (isFchatOwnJoin(event.nick, network)) return;
 
-    if (eventNick && ownNick && eventNick === ownNick) {
-        return;
-    }
-
+    // Για όλους τους υπόλοιπους χρήστες ο ήχος παραμένει ενεργός.
     playFchatSound('join');
 });
     
