@@ -5,8 +5,9 @@
     "restricted": false,
     "autoReconnect": true,
     "ircFramework": {
-    "auto_reconnect_max_wait": 1000,
-    "auto_reconnect_max_retries": 10 },
+        "auto_reconnect_max_wait": 1000,
+        "auto_reconnect_max_retries": 10
+    },
     "theme": "Osprey",
     "themes": [
         { "name": "Default", "url": "static/themes/default" },
@@ -21,7 +22,7 @@
     ],
     "startupOptions": {
         "channel": "#fchat,#female",
-        "autoConnect": true
+        "autoConnect": true,
         "nick": "fchat_????"
     },
     "embedly": {
@@ -35,5 +36,6 @@
         }
     ]
 }
+
 
 
