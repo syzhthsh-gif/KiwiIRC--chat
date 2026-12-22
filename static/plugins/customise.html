@@ -1,3 +1,4 @@
+
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body,
@@ -169,7 +170,7 @@ a.kiwi-statebrowser-network-name,
 }
 
 /* =====================================
-   CHRISTMAS RADIO - PLAY / STOP
+   CHRISTMAS RADIO - PLAY / INDICATOR / STOP
    ΔΕΞΙΑ ΑΠΟ ΤΟ ΓΡΑΝΑΖΙ
    ===================================== */
 
@@ -206,16 +207,18 @@ a.kiwi-statebrowser-network-name,
 }
 
 #fchat-radio-indicator {
-    position: fixed;
     display: none;
-    z-index: 100000;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 21px;
+    height: 21px;
     pointer-events: none;
     color: #9400d3;
     font-family: Georgia, serif;
     font-size: 13px;
     text-align: center;
     white-space: nowrap;
-    transform: translateY(-50%);
     animation: fchat-radio-pulse 1.2s ease-in-out infinite;
 }
 
@@ -223,7 +226,6 @@ a.kiwi-statebrowser-network-name,
     display: block;
     width: 21px;
     height: 21px;
-    margin: 0 auto;
     stroke: #007000;
     fill: none;
     stroke-width: 2;
@@ -1087,21 +1089,17 @@ kiwi.plugin('customise', function(kiwi, log) {
         document.body.appendChild(radioAudio);
 
         // =====================================
-        // RADIO BUTTONS
+        // RADIO CONTROLS
+        // PLAY - INDICATOR - STOP
         // =====================================
 
         var controls = document.createElement('div');
         controls.id = 'fchat-radio-controls';
 
-        controls.innerHTML =
-            '<button type="button" id="fchat-radio-play">PLAY</button>' +
-            '<button type="button" id="fchat-radio-stop">STOP</button>';
-
-        document.body.appendChild(controls);
-
-        // =====================================
-        // RADIO INDICATOR
-        // =====================================
+        var playButton = document.createElement('button');
+        playButton.type = 'button';
+        playButton.id = 'fchat-radio-play';
+        playButton.textContent = 'PLAY';
 
         var indicator = document.createElement('div');
         indicator.id = 'fchat-radio-indicator';
@@ -1109,14 +1107,21 @@ kiwi.plugin('customise', function(kiwi, log) {
         indicator.innerHTML =
             '<span class="fchat-radio-dj">DJ</span>';
 
-        document.body.appendChild(indicator);
+        var stopButton = document.createElement('button');
+        stopButton.type = 'button';
+        stopButton.id = 'fchat-radio-stop';
+        stopButton.textContent = 'STOP';
+
+        // Η ΣΕΙΡΑ ΤΩΝ ΣΤΟΙΧΕΙΩΝ
+        controls.appendChild(playButton);
+        controls.appendChild(indicator);
+        controls.appendChild(stopButton);
+
+        document.body.appendChild(controls);
 
         // =====================================
         // ΘΕΣΗ ΔΙΠΛΑ ΣΤΟ ΓΡΑΝΑΖΙ
         // =====================================
-
-        var playButton = document.getElementById('fchat-radio-play');
-        var stopButton = document.getElementById('fchat-radio-stop');
 
         function positionFchatRadio() {
 
@@ -1126,7 +1131,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
             if (!gear) {
                 controls.style.display = 'none';
-                indicator.style.display = 'none';
                 return;
             }
 
@@ -1134,29 +1138,15 @@ kiwi.plugin('customise', function(kiwi, log) {
 
             if (!rect.width || !rect.height) {
                 controls.style.display = 'none';
-                indicator.style.display = 'none';
                 return;
             }
 
-            // ΚΟΥΜΠΙΑ: 10px ΔΕΞΙΑ ΑΠΟ ΤΟ ΓΡΑΝΑΖΙ
+            // ΟΛΗ Η ΣΕΙΡΑ ΔΕΞΙΑ ΑΠΟ ΤΟ ΓΡΑΝΑΖΙ
             controls.style.display = 'flex';
-            controls.style.left = (rect.right + 07) + 'px';
+            controls.style.left = (rect.right + 7) + 'px';
             controls.style.top = (rect.top + rect.height / 2) + 'px';
+        }
 
-            // STOP: 20px ΔΕΞΙΟΤΕΡΑ
-            stopButton.style.transform = 'translateX(20px)';
-
-            // ΜΕΓΑΦΩΝΑΚΙ: ΡΥΘΜΙΣΗ ΘΕΣΗΣ
-           indicator.style.position = 'fixed';
-           indicator.style.left = '30px';
-           indicator.style.top = '300px';
-           indicator.style.transform = 'none';
-
-            indicator.style.top =
-            (rect.top + rect.height / 2) + 'px';
-
-            indicator.style.transform = 'translate(-100%, -50%)';
-            }
         // =====================================
         // PLAY
         // =====================================
@@ -1214,7 +1204,7 @@ kiwi.plugin('customise', function(kiwi, log) {
                     '</svg>';
             }
 
-            indicator.style.display = 'block';
+            indicator.style.display = 'flex';
 
             positionFchatRadio();
         });
