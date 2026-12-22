@@ -134,34 +134,33 @@ a.kiwi-statebrowser-network-name,
     border-color: #777;
 }
 
-/* FCHAT CAMERA */
+/* FCHAT CAMERA - ΜΙΚΡΟΤΕΡΟ ΚΟΥΜΠΙ */
 #fchat-camera-controls {
     display: none;
-    margin: 8px 5px;
-    padding: 9px;
+    margin: 4px 5px;
+    padding: 3px;
     background: #E85AA8;
     border: 1px solid #C93686;
-    border-radius: 7px;
+    border-radius: 5px;
     text-align: center;
     font-family: Georgia, serif;
 }
 
 #fchat-camera-controls a {
     display: block;
-    padding: 9px 5px;
+    padding: 4px 3px;
     background: #E85AA8;
     color: #FFFFFF !important;
     font-family: Georgia, serif;
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 700 !important;
     text-decoration: none !important;
-    border-radius: 5px;
+    border-radius: 4px;
 }
 
 #fchat-camera-controls a:hover {
     background: #C93686;
 }
-
 </style>
 
 <script>
@@ -283,58 +282,58 @@ kiwi.plugin('customise', function(kiwi, log) {
     // FCHAT: ΑΝΑΓΝΩΡΙΣΗ ΔΙΚΟΥ ΜΑΣ NICK
     // =====================================
 
-function getFchatOwnNick(network) {
-    try {
-        // Πρώτα ελέγχουμε το πραγματικό IRC nickname
-        if (
-            network &&
-            network.ircClient &&
-            network.ircClient.user &&
-            network.ircClient.user.nick
-        ) {
-            return network.ircClient.user.nick;
+    function getFchatOwnNick(network) {
+        try {
+            // Πρώτα ελέγχουμε το πραγματικό IRC nickname
+            if (
+                network &&
+                network.ircClient &&
+                network.ircClient.user &&
+                network.ircClient.user.nick
+            ) {
+                return network.ircClient.user.nick;
+            }
+
+            if (
+                network &&
+                network.connection &&
+                network.connection.user &&
+                network.connection.user.nick
+            ) {
+                return network.connection.user.nick;
+            }
+
+            if (network && network.connection && network.connection.nick) {
+                return network.connection.nick;
+            }
+
+            if (network && network.nick) {
+                return network.nick;
+            }
+        } catch (e) {
+            console.warn('[FCHAT NICK]', e);
         }
 
-        if (
-            network &&
-            network.connection &&
-            network.connection.user &&
-            network.connection.user.nick
-        ) {
-            return network.connection.user.nick;
-        }
-
-        if (network && network.connection && network.connection.nick) {
-            return network.connection.nick;
-        }
-
-        if (network && network.nick) {
-            return network.nick;
-        }
-    } catch (e) {
-        console.warn('[FCHAT NICK]', e);
+        return nick || '';
     }
 
-    return nick || '';
-}
-
-// =====================================
+    // =====================================
     // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
     // =====================================
 
-kiwi.on('irc.join', function(event, network) {
-    if (!event || !isFchatChannel(event.channel)) return;
+    kiwi.on('irc.join', function(event, network) {
+        if (!event || !isFchatChannel(event.channel)) return;
 
-    var eventNick = String(event.nick || '').toLowerCase();
-    var ownNick = String(getFchatOwnNick(network) || '').toLowerCase();
+        var eventNick = String(event.nick || '').toLowerCase();
+        var ownNick = String(getFchatOwnNick(network) || '').toLowerCase();
 
-    if (eventNick && ownNick && eventNick === ownNick) {
-        return;
-    }
+        if (eventNick && ownNick && eventNick === ownNick) {
+            return;
+        }
 
-    playFchatSound('join');
-});
-    
+        playFchatSound('join');
+    });
+
     kiwi.on('irc.part', function(event, network) {
         if (!event || !isFchatChannel(event.channel)) return;
 
@@ -924,7 +923,7 @@ kiwi.on('irc.join', function(event, network) {
     }, 90000);
 
     // =====================================
-    // FCHAT: ΚΑΜΕΡΕΣ ΜΟΝΟ ΣΤΟ #FEMALE
+    // FCHAT: ΚΑΜΕΡΑ ΜΟΝΟ ΣΤΟ #FEMALE
     // =====================================
 
     function updateFchatCamera() {
@@ -941,7 +940,7 @@ kiwi.on('irc.join', function(event, network) {
             cameraPanel.innerHTML =
                 '<a href="https://freefchat.blogspot.com/2026/11/odigies-cameras.html" ' +
                 'target="_blank" rel="noopener noreferrer">' +
-                'ΚΑΜΕΡΕΣ</a>';
+                'ΚΑΜΕΡΑ</a>';
         }
 
         if (
