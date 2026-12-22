@@ -1146,16 +1146,14 @@ kiwi.plugin('customise', function(kiwi, log) {
             // STOP: 20px ΔΕΞΙΟΤΕΡΑ
             stopButton.style.transform = 'translateX(20px)';
 
-            // ΜΕΓΑΦΩΝΑΚΙ: 20px ΑΡΙΣΤΕΡΟΤΕΡΑ
-            indicator.style.transform = 'translate(-50%, -120%)';
+            // ΜΕΓΑΦΩΝΑΚΙ: ΡΥΘΜΙΣΗ ΘΕΣΗΣ
             indicator.style.left =
-            (rect.right + 10 + controls.offsetWidth + 10 - 60) + 'px';
+            (rect.right + 10 + controls.offsetWidth - 10) + 'px';
 
             indicator.style.top =
-                (rect.top + rect.height / 2) + 'px';
+            (rect.top + rect.height / 2) + 'px';
 
-            indicator.style.transform = 'translateY(-50%)';
-        }
+            indicator.style.transform = 'translate(-100%, -50%)';
 
         // =====================================
         // PLAY
