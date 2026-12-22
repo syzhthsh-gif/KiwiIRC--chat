@@ -22,6 +22,25 @@
             display:none;
         }
     </style>
+<script>
+(function () {
+    var params = new URLSearchParams(window.location.search);
+
+    if (params.get('quick') === '1') {
+        var nick = 'fchat_' + Math.floor(1000 + Math.random() * 9000);
+
+        params.delete('quick');
+        params.set('nick', nick);
+
+        var query = params.toString();
+        var newUrl = window.location.pathname +
+            (query ? '?' + query : '') +
+            window.location.hash;
+
+        window.history.replaceState(null, '', newUrl);
+    }
+})();
+</script>
   <script defer src="static/js/chunk-vendors.92080668.js"></script><script defer src="static/js/app.8396d97d.js"></script><link href="static/css/app.c2cb7b73.css" rel="stylesheet"></head>
   <body>
     <noscript>
