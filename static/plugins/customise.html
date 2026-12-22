@@ -1115,6 +1115,9 @@ kiwi.plugin('customise', function(kiwi, log) {
         // ΘΕΣΗ ΔΙΠΛΑ ΣΤΟ ΓΡΑΝΑΖΙ
         // =====================================
 
+        var playButton = document.getElementById('fchat-radio-play');
+        var stopButton = document.getElementById('fchat-radio-stop');
+
         function positionFchatRadio() {
 
             var gear = document.querySelector(
@@ -1140,10 +1143,12 @@ kiwi.plugin('customise', function(kiwi, log) {
             controls.style.left = (rect.right + 10) + 'px';
             controls.style.top = (rect.top + rect.height / 2) + 'px';
 
-            // ΕΝΔΕΙΞΗ: 10px ΔΕΞΙΑ ΑΠΟ ΤΑ ΚΟΥΜΠΙΑ
-            // ΣΤΟ ΙΔΙΟ ΑΚΡΙΒΩΣ ΥΨΟΣ
+            // STOP: 20px ΔΕΞΙΟΤΕΡΑ
+            stopButton.style.transform = 'translateX(20px)';
+
+            // ΜΕΓΑΦΩΝΑΚΙ: 20px ΑΡΙΣΤΕΡΟΤΕΡΑ
             indicator.style.left =
-                (rect.right + 10 + controls.offsetWidth + 10) + 'px';
+                (rect.right + 10 + controls.offsetWidth + 10 - 20) + 'px';
 
             indicator.style.top =
                 (rect.top + rect.height / 2) + 'px';
@@ -1154,8 +1159,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         // =====================================
         // PLAY
         // =====================================
-
-        var playButton = document.getElementById('fchat-radio-play');
 
         playButton.addEventListener('click', function() {
 
@@ -1172,8 +1175,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         // =====================================
         // STOP
         // =====================================
-
-        var stopButton = document.getElementById('fchat-radio-stop');
 
         stopButton.addEventListener('click', function() {
             radioAudio.pause();
@@ -1203,7 +1204,7 @@ kiwi.plugin('customise', function(kiwi, log) {
 
             } else {
 
-                // Διαφορετικά δείχνει εικονίδιο ηχείου
+                // Διαφορετικά δείχνει εικονίδιο μεγαφώνου
                 indicator.innerHTML =
                     '<svg viewBox="0 0 24 24" aria-hidden="true">' +
                     '<path d="M3 9v6h4l5 4V5L7 9H3z"></path>' +
