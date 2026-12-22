@@ -41,6 +41,7 @@ body * {
 .kiwi-header-topic .irc-bg-colour-grey { background-color: #7F7F7F !important; }
 .kiwi-header-topic .irc-bg-colour-light-grey { background-color: #D2D2D2 !important; }
 
+/* ΟΘΟΝΗ ΦΟΡΤΩΣΗΣ */
 #fchat-loading {
     position: fixed;
     inset: 0;
@@ -130,6 +131,34 @@ a.kiwi-statebrowser-network-name,
     background: #777;
     color: white;
     border-color: #777;
+}
+
+/* FCHAT: ΣΥΝΔΕΣΜΟΣ ΚΑΜΕΡΑΣ */
+#fchat-camera-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 12px 12px;
+    padding: 5px 7px;
+    color: #e00000 !important;
+    font-family: Georgia, serif;
+    font-size: 15px;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    cursor: pointer;
+}
+
+#fchat-camera-link svg {
+    width: 23px;
+    height: 23px;
+    fill: #e00000;
+    flex-shrink: 0;
+}
+
+#fchat-camera-link span {
+    color: #e00000 !important;
+    font-family: Georgia, serif;
+    font-weight: 700 !important;
 }
 </style>
 
@@ -652,14 +681,27 @@ kiwi.plugin('customise', function(kiwi, log) {
     }
 
     // =====================================
-    // FCHAT: ΤΟΠΟΘΕΤΗΣΗ ΚΑΤΩ ΑΠΟ #FEMALE
+    // FCHAT: ΚΑΜΕΡΑ ΜΟΝΟ ΚΑΤΩ ΑΠΟ #FEMALE
     // =====================================
 
-    function placeFchatSoundControls() {
-        if (document.getElementById('fchat-sound-controls')) {
-            return;
-        }
+    function createFchatCameraLink() {
+        var link = document.createElement('a');
+        link.id = 'fchat-camera-link';
+        link.href = 'https://freefchat.blogspot.com/2026/11/odigies-cameras.html';
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.setAttribute('aria-label', 'Κάμερα');
 
+        link.innerHTML =
+            '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+                '<path d="M15 8.5V6.8A1.8 1.8 0 0 0 13.2 5H4.8A1.8 1.8 0 0 0 3 6.8v10.4A1.8 1.8 0 0 0 4.8 19h8.4a1.8 1.8 0 0 0 1.8-1.8v-1.7l5 3V5.5l-5 3z"/>' +
+            '</svg>' +
+            '<span>Κάμερα</span>';
+
+        return link;
+    }
+
+    function placeFchatSoundControls() {
         var sidebar = document.querySelector('.kiwi-statebrowser');
 
         if (!sidebar) return;
@@ -686,9 +728,19 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         if (!row || !row.parentNode) return;
 
-        var panel = createFchatSoundControls();
+        var panel = document.getElementById('fchat-sound-controls');
 
-        row.parentNode.insertBefore(panel, row.nextSibling);
+        if (!panel) {
+            panel = createFchatSoundControls();
+            row.parentNode.insertBefore(panel, row.nextSibling);
+        }
+
+        var cameraLink = document.getElementById('fchat-camera-link');
+
+        if (!cameraLink) {
+            cameraLink = createFchatCameraLink();
+            panel.parentNode.insertBefore(cameraLink, panel.nextSibling);
+        }
     }
 
     var soundControlsObserver = new MutationObserver(
