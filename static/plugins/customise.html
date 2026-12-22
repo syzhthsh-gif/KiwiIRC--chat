@@ -215,6 +215,7 @@ a.kiwi-statebrowser-network-name,
     font-size: 13px;
     text-align: center;
     white-space: nowrap;
+    transform: translateY(-50%);
     animation: fchat-radio-pulse 1.2s ease-in-out infinite;
 }
 
@@ -363,7 +364,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     function getFchatOwnNick(network) {
         try {
-            // Πρώτα ελέγχουμε το πραγματικό IRC nickname
             if (
                 network &&
                 network.ircClient &&
@@ -449,7 +449,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             playFchatSound('private');
         }
     });
-
 
     // =====================================
     // FCHAT: ΚΑΤΟΧΥΡΩΜΕΝΟ NICKNAME
@@ -596,8 +595,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         var messageText = String(msg.message || '').trim();
         var messageNick = String(msg.nick || '').trim();
 
-        // ΕΠΙΤΥΧΗΣ ΑΝΑΓΝΩΡΙΣΗ NICKSERV:
-        // Ακυρώνεται ο χρονοδιακόπτης αλλαγής nickname.
         if (
             messageNick.toLowerCase() === 'nickserv' &&
             (
@@ -610,9 +607,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             return;
         }
 
-        // ΚΑΤΟΧΥΡΩΜΕΝΟ NICKNAME:
-        // Ξεκινά ο χρονοδιακόπτης μόνο όταν έρθει
-        // το συγκεκριμένο προειδοποιητικό μήνυμα.
         if (
             messageNick.toLowerCase() === 'nickserv' &&
             (
@@ -977,7 +971,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     }
 
-    // Επιτυχής σύνδεση IRC
     kiwi.once('irc.raw.001', function() {
         connected = true;
 
@@ -988,13 +981,11 @@ kiwi.plugin('customise', function(kiwi, log) {
         }, 1000);
     });
 
-    // Επανάληψη σύνδεσης
     document.getElementById('fchat-retry')
         .addEventListener('click', function() {
             window.location.reload();
         });
 
-    // Χρονικό όριο σύνδεσης: 90 δευτερόλεπτα
     setTimeout(function() {
         if (!connected) {
             showFailure();
@@ -1068,7 +1059,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     function createFchatRadio() {
 
-        // Αποφυγή διπλής δημιουργίας
         if (document.getElementById('fchat-radio-controls')) {
             return;
         }
@@ -1120,6 +1110,46 @@ kiwi.plugin('customise', function(kiwi, log) {
             '<span class="fchat-radio-dj">DJ</span>';
 
         document.body.appendChild(indicator);
+
+        // =====================================
+        // ΘΕΣΗ ΔΙΠΛΑ ΣΤΟ ΓΡΑΝΑΖΙ
+        // =====================================
+
+        function positionFchatRadio() {
+
+            var gear = document.querySelector(
+                '.kiwi-statebrowser-appsettings'
+            );
+
+            if (!gear) {
+                controls.style.display = 'none';
+                indicator.style.display = 'none';
+                return;
+            }
+
+            var rect = gear.getBoundingClientRect();
+
+            if (!rect.width || !rect.height) {
+                controls.style.display = 'none';
+                indicator.style.display = 'none';
+                return;
+            }
+
+            // ΚΟΥΜΠΙΑ: 10px ΔΕΞΙΑ ΑΠΟ ΤΟ ΓΡΑΝΑΖΙ
+            controls.style.display = 'flex';
+            controls.style.left = (rect.right + 10) + 'px';
+            controls.style.top = (rect.top + rect.height / 2) + 'px';
+
+            // ΕΝΔΕΙΞΗ: 10px ΔΕΞΙΑ ΑΠΟ ΤΑ ΚΟΥΜΠΙΑ
+            // ΣΤΟ ΙΔΙΟ ΑΚΡΙΒΩΣ ΥΨΟΣ
+            indicator.style.left =
+                (rect.right + 10 + controls.offsetWidth + 10) + 'px';
+
+            indicator.style.top =
+                (rect.top + rect.height / 2) + 'px';
+
+            indicator.style.transform = 'translateY(-50%)';
+        }
 
         // =====================================
         // PLAY
@@ -1183,6 +1213,7 @@ kiwi.plugin('customise', function(kiwi, log) {
             }
 
             indicator.style.display = 'block';
+
             positionFchatRadio();
         });
 
@@ -1200,43 +1231,9 @@ kiwi.plugin('customise', function(kiwi, log) {
         });
 
         // =====================================
-        // ΘΕΣΗ ΔΙΠΛΑ ΣΤΟ ΓΡΑΝΑΖΙ
+        // ΑΡΧΙΚΗ ΤΟΠΟΘΕΤΗΣΗ
         // =====================================
 
-        function positionFchatRadio() {
-
-            var gear = document.querySelector(
-                '.kiwi-statebrowser-appsettings'
-            );
-
-            if (!gear) {
-                controls.style.display = 'none';
-                indicator.style.display = 'none';
-                return;
-            }
-
-            var rect = gear.getBoundingClientRect();
-
-            if (!rect.width || !rect.height) {
-                controls.style.display = 'none';
-                indicator.style.display = 'none';
-                return;
-            }
-
-            // Τα κουμπιά μπαίνουν δεξιά από το γρανάζι
-            controls.style.display = 'flex';
-            controls.style.left = (rect.right + 8) + 'px';
-            controls.style.top = (rect.top + rect.height / 2) + 'px';
-
-            // Η ένδειξη μπαίνει κάτω από τα κουμπιά
-            indicator.style.left =
-                (rect.right + 8 + controls.offsetWidth / 2) + 'px';
-
-            indicator.style.top =
-                (rect.top + rect.height + 5) + 'px';
-        }
-
-        // Αρχική τοποθέτηση
         positionFchatRadio();
 
         // Ενημέρωση όταν αλλάζει το μέγεθος του παραθύρου
