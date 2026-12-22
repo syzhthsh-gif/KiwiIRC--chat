@@ -1147,8 +1147,10 @@ kiwi.plugin('customise', function(kiwi, log) {
             stopButton.style.transform = 'translateX(20px)';
 
             // ΜΕΓΑΦΩΝΑΚΙ: ΡΥΘΜΙΣΗ ΘΕΣΗΣ
-            indicator.style.left =
-            (rect.right + 10 + controls.offsetWidth - 10) + 'px';
+           indicator.style.position = 'fixed';
+           indicator.style.left = '500px';
+           indicator.style.top = '300px';
+           indicator.style.transform = 'none';
 
             indicator.style.top =
             (rect.top + rect.height / 2) + 'px';
