@@ -92,7 +92,10 @@ a.kiwi-statebrowser-network-name,
     display: none !important;
 }
 
-/* FCHAT ΗΧΟΙ */
+/* =====================================
+   FCHAT ΗΧΟΙ
+   ===================================== */
+
 #fchat-sound-controls {
     margin: 8px 5px;
     padding: 9px;
@@ -134,7 +137,10 @@ a.kiwi-statebrowser-network-name,
     border-color: #777;
 }
 
-/* FCHAT CAMERA - ΜΙΚΡΟΤΕΡΟ ΚΟΥΜΠΙ */
+/* =====================================
+   FCHAT CAMERA - ΜΙΚΡΟΤΕΡΟ ΚΟΥΜΠΙ
+   ===================================== */
+
 #fchat-camera-controls {
     display: none;
     margin: 4px 5px;
@@ -160,6 +166,79 @@ a.kiwi-statebrowser-network-name,
 
 #fchat-camera-controls a:hover {
     background: #C93686;
+}
+
+/* =====================================
+   CHRISTMAS RADIO - PLAY / STOP
+   ΔΕΞΙΑ ΑΠΟ ΤΟ ΓΡΑΝΑΖΙ
+   ===================================== */
+
+#fchat-radio-controls {
+    position: fixed;
+    display: none;
+    align-items: center;
+    gap: 7px;
+    z-index: 100000;
+    transform: translateY(-50%);
+    white-space: nowrap;
+}
+
+#fchat-radio-controls button {
+    padding: 4px 9px;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 13px;
+    font-style: italic;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+#fchat-radio-play {
+    background: #d9edf7;
+    color: #31708f;
+}
+
+#fchat-radio-stop {
+    background: #f2dede;
+    color: #a94442;
+}
+
+#fchat-radio-indicator {
+    position: fixed;
+    display: none;
+    z-index: 100000;
+    pointer-events: none;
+    color: #9400d3;
+    font-family: Georgia, serif;
+    font-size: 13px;
+    text-align: center;
+    white-space: nowrap;
+    animation: fchat-radio-pulse 1.2s ease-in-out infinite;
+}
+
+#fchat-radio-indicator svg {
+    display: block;
+    width: 21px;
+    height: 21px;
+    margin: 0 auto;
+    stroke: #007000;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#fchat-radio-indicator .fchat-radio-dj {
+    color: #9400d3;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+@keyframes fchat-radio-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .6; }
 }
 </style>
 
@@ -982,6 +1061,220 @@ kiwi.plugin('customise', function(kiwi, log) {
         updateFchatCamera,
         1000
     );
+
+    // =====================================
+    // CHRISTMAS RADIO: AUDIO PLAYER
+    // =====================================
+
+    function createFchatRadio() {
+
+        // Αποφυγή διπλής δημιουργίας
+        if (document.getElementById('fchat-radio-controls')) {
+            return;
+        }
+
+        // Κοινό audio player για όλα τα κανάλια
+        var radioAudio = document.createElement('audio');
+        radioAudio.id = 'fchat-christmas-radio';
+        radioAudio.loop = true;
+        radioAudio.preload = 'none';
+
+        // ΠΡΩΤΗ ΠΗΓΗ
+        var radioSource1 = document.createElement('source');
+        radioSource1.src =
+            'https://fpsnew2.listen2myradio.com:2199/listen.php?ip=212.84.160.3&port=8583&type=s1';
+        radioSource1.type = 'audio/ogg';
+
+        // ΔΕΥΤΕΡΗ ΠΗΓΗ
+        var radioSource2 = document.createElement('source');
+        radioSource2.src =
+            'https://stream.musiquose.fr/proxy/merrychristmas?mp=/stream';
+        radioSource2.type = 'audio/mpeg';
+
+        radioAudio.appendChild(radioSource1);
+        radioAudio.appendChild(radioSource2);
+
+        document.body.appendChild(radioAudio);
+
+        // =====================================
+        // RADIO BUTTONS
+        // =====================================
+
+        var controls = document.createElement('div');
+        controls.id = 'fchat-radio-controls';
+
+        controls.innerHTML =
+            '<button type="button" id="fchat-radio-play">PLAY</button>' +
+            '<button type="button" id="fchat-radio-stop">STOP</button>';
+
+        document.body.appendChild(controls);
+
+        // =====================================
+        // RADIO INDICATOR
+        // =====================================
+
+        var indicator = document.createElement('div');
+        indicator.id = 'fchat-radio-indicator';
+
+        indicator.innerHTML =
+            '<span class="fchat-radio-dj">DJ</span>';
+
+        document.body.appendChild(indicator);
+
+        // =====================================
+        // PLAY
+        // =====================================
+
+        var playButton = document.getElementById('fchat-radio-play');
+
+        playButton.addEventListener('click', function() {
+
+            var promise = radioAudio.play();
+
+            if (promise && promise.catch) {
+                promise.catch(function(error) {
+                    console.warn('[CHRISTMAS RADIO PLAY]', error);
+                    indicator.style.display = 'none';
+                });
+            }
+        });
+
+        // =====================================
+        // STOP
+        // =====================================
+
+        var stopButton = document.getElementById('fchat-radio-stop');
+
+        stopButton.addEventListener('click', function() {
+            radioAudio.pause();
+
+            try {
+                radioAudio.currentTime = 0;
+            } catch (e) {}
+
+            indicator.style.display = 'none';
+        });
+
+        // =====================================
+        // ΕΝΔΕΙΞΗ ΟΤΑΝ ΠΑΙΖΕΙ ΤΟ ΡΑΔΙΟΦΩΝΟ
+        // =====================================
+
+        radioAudio.addEventListener('playing', function() {
+
+            var currentSource = String(
+                radioAudio.currentSrc || radioAudio.src || ''
+            ).toLowerCase();
+
+            // Αν παίζει η πρώτη πηγή, δείχνει DJ
+            if (currentSource.indexOf('listen2myradio.com') !== -1) {
+
+                indicator.innerHTML =
+                    '<span class="fchat-radio-dj">DJ</span>';
+
+            } else {
+
+                // Διαφορετικά δείχνει εικονίδιο ηχείου
+                indicator.innerHTML =
+                    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+                    '<path d="M3 9v6h4l5 4V5L7 9H3z"></path>' +
+                    '<path d="M16 9a5 5 0 0 1 0 6"></path>' +
+                    '<path d="M18.5 5.5a9 9 0 0 1 0 13"></path>' +
+                    '</svg>';
+            }
+
+            indicator.style.display = 'block';
+            positionFchatRadio();
+        });
+
+        // =====================================
+        // ΑΠΟΚΡΥΨΗ ΕΝΔΕΙΞΗΣ ΟΤΑΝ ΣΤΑΜΑΤΑΕΙ
+        // =====================================
+
+        radioAudio.addEventListener('pause', function() {
+            indicator.style.display = 'none';
+        });
+
+        radioAudio.addEventListener('error', function() {
+            indicator.style.display = 'none';
+            console.warn('[CHRISTMAS RADIO] Δεν ήταν δυνατή η αναπαραγωγή.');
+        });
+
+        // =====================================
+        // ΘΕΣΗ ΔΙΠΛΑ ΣΤΟ ΓΡΑΝΑΖΙ
+        // =====================================
+
+        function positionFchatRadio() {
+
+            var gear = document.querySelector(
+                '.kiwi-statebrowser-appsettings'
+            );
+
+            if (!gear) {
+                controls.style.display = 'none';
+                indicator.style.display = 'none';
+                return;
+            }
+
+            var rect = gear.getBoundingClientRect();
+
+            if (!rect.width || !rect.height) {
+                controls.style.display = 'none';
+                indicator.style.display = 'none';
+                return;
+            }
+
+            // Τα κουμπιά μπαίνουν δεξιά από το γρανάζι
+            controls.style.display = 'flex';
+            controls.style.left = (rect.right + 8) + 'px';
+            controls.style.top = (rect.top + rect.height / 2) + 'px';
+
+            // Η ένδειξη μπαίνει κάτω από τα κουμπιά
+            indicator.style.left =
+                (rect.right + 8 + controls.offsetWidth / 2) + 'px';
+
+            indicator.style.top =
+                (rect.top + rect.height + 5) + 'px';
+        }
+
+        // Αρχική τοποθέτηση
+        positionFchatRadio();
+
+        // Ενημέρωση όταν αλλάζει το μέγεθος του παραθύρου
+        window.addEventListener('resize', positionFchatRadio);
+
+        // Ενημέρωση όταν αλλάζει η διάταξη του KiwiIRC
+        var radioPositionObserver = new MutationObserver(function() {
+            positionFchatRadio();
+        });
+
+        radioPositionObserver.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
+
+        // Περιοδικός έλεγχος για το γρανάζι
+        setInterval(positionFchatRadio, 1500);
+    }
+
+    // =====================================
+    // ΕΚΚΙΝΗΣΗ CHRISTMAS RADIO
+    // =====================================
+
+    function startFchatRadio() {
+        if (!document.body) return;
+
+        createFchatRadio();
+    }
+
+    if (document.body) {
+        startFchatRadio();
+    } else {
+        document.addEventListener(
+            'DOMContentLoaded',
+            startFchatRadio,
+            { once: true }
+        );
+    }
 
 });
 </script>
