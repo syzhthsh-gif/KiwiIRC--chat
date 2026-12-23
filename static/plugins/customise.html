@@ -1,3 +1,4 @@
+
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body, body * {
@@ -158,7 +159,7 @@ a.kiwi-statebrowser-network-name,
     background:#C93686;
 }
 
-/* FCHAT SILENT AUDIO CONTROLS */
+/* FCHAT AUDIO CONTROLS */
 #fchat-radio-controls {
     position:fixed;
     display:none;
@@ -195,6 +196,73 @@ a.kiwi-statebrowser-network-name,
 <script>
 kiwi.plugin('customise', function(kiwi, log) {
 
+    /* =====================================================
+       FCHAT BACKGROUND DIAGNOSTICS
+       ===================================================== */
+
+    var fchatKeepAliveEvents = [];
+
+    function recordFchatKeepAlive(eventName) {
+        var audio = document.getElementById('fchat-silent-audio');
+
+        var entry = {
+            time: new Date().toLocaleString('el-GR'),
+            timestamp: Date.now(),
+            event: eventName,
+            visibility: document.visibilityState,
+            audioPlaying: !!(audio && !audio.paused),
+            audioReadyState: audio ? audio.readyState : null,
+            online: navigator.onLine
+        };
+
+        fchatKeepAliveEvents.push(entry);
+
+        if (fchatKeepAliveEvents.length > 100) {
+            fchatKeepAliveEvents.shift();
+        }
+
+        console.log('[FCHAT KEEPALIVE]', entry);
+    }
+
+    window.fchatKeepAliveLogs = function() {
+        return fchatKeepAliveEvents.slice();
+    };
+
+    document.addEventListener('visibilitychange', function() {
+        recordFchatKeepAlive('visibilitychange');
+    });
+
+    window.addEventListener('pagehide', function() {
+        recordFchatKeepAlive('pagehide');
+    });
+
+    window.addEventListener('pageshow', function() {
+        recordFchatKeepAlive('pageshow');
+    });
+
+    document.addEventListener('freeze', function() {
+        recordFchatKeepAlive('freeze');
+    });
+
+    document.addEventListener('resume', function() {
+        recordFchatKeepAlive('resume');
+    });
+
+    window.addEventListener('online', function() {
+        recordFchatKeepAlive('online');
+    });
+
+    window.addEventListener('offline', function() {
+        recordFchatKeepAlive('offline');
+    });
+
+    recordFchatKeepAlive('diagnostics-started');
+
+
+    /* =====================================================
+       NICKNAME
+       ===================================================== */
+
     var params = new URLSearchParams(window.location.search);
 
     function generateFchatNick() {
@@ -222,6 +290,11 @@ kiwi.plugin('customise', function(kiwi, log) {
     var fchatNickChangeTimer = null;
 
     console.log('[FCHAT] Initial nickname:', nick);
+
+
+    /* =====================================================
+       NOTIFICATION SOUNDS
+       ===================================================== */
 
     var fchatSounds = {
         join: new Audio('https://raw.githubusercontent.com/syzhthsh-gif/KiwiIRC--chat/main/dragon-studio-doorbell-ding-dong-482879.mp3'),
@@ -292,6 +365,11 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     }
 
+
+    /* =====================================================
+       IRC NICKNAME HELPERS
+       ===================================================== */
+
     function isFchatChannel(channel) {
         channel = String(channel || '').toLowerCase();
         return channel === '#fchat' || channel === '#female';
@@ -358,6 +436,11 @@ kiwi.plugin('customise', function(kiwi, log) {
         };
     }
 
+
+    /* =====================================================
+       NICKSERV
+       ===================================================== */
+
     kiwi.on('irc.notice', function(event, network) {
         if (!event) return;
 
@@ -415,6 +498,11 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     });
 
+
+    /* =====================================================
+       IRC SOUND EVENTS
+       ===================================================== */
+
     kiwi.on('irc.join', function(event, network) {
         if (!event || !isFchatChannel(event.channel)) return;
         var eventNick = String(event.nick || '').toLowerCase();
@@ -452,6 +540,11 @@ kiwi.plugin('customise', function(kiwi, log) {
             playFchatSound('private');
         }
     });
+
+
+    /* =====================================================
+       HIDE AUTOMATIC MESSAGES
+       ===================================================== */
 
     kiwi.on('message.render', function(eventObj) {
         var msg = eventObj.message;
@@ -494,6 +587,11 @@ kiwi.plugin('customise', function(kiwi, log) {
             return;
         }
     });
+
+
+    /* =====================================================
+       SOUND SETTINGS PANEL
+       ===================================================== */
 
     function createFchatSoundControls() {
         var existing = document.getElementById('fchat-sound-controls');
@@ -577,6 +675,11 @@ kiwi.plugin('customise', function(kiwi, log) {
     if (document.body) startSoundControls();
     else document.addEventListener('DOMContentLoaded', startSoundControls, {once:true});
 
+
+    /* =====================================================
+       REPLACE LIBERA CHAT TEXT
+       ===================================================== */
+
     function replaceLiberaText(node) {
         if (node && node.nodeType === Node.TEXT_NODE && node.nodeValue &&
             /libera(?:\.chat| chat)/i.test(node.nodeValue)) {
@@ -611,6 +714,11 @@ kiwi.plugin('customise', function(kiwi, log) {
     if (document.body) startFchatNameReplacement();
     else document.addEventListener('DOMContentLoaded', startFchatNameReplacement, {once:true});
 
+
+    /* =====================================================
+       HIDE ADD NETWORK BUTTON
+       ===================================================== */
+
     function hideAddNetworkButton() {
         document.querySelectorAll('a.u-button.u-button-primary').forEach(function(button) {
             if (button.textContent.includes('Προσθήκη Δικτύου')) button.style.display = 'none';
@@ -627,6 +735,11 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     if (document.body) startAddNetworkObserver();
     else document.addEventListener('DOMContentLoaded', startAddNetworkObserver, {once:true});
+
+
+    /* =====================================================
+       LOADING OVERLAY
+       ===================================================== */
 
     var overlay = document.createElement('div');
     overlay.id = 'fchat-loading';
@@ -656,6 +769,8 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     kiwi.once('irc.raw.001', function() {
         connected = true;
+        recordFchatKeepAlive('irc-registration-success');
+
         setTimeout(function() {
             if (overlay.parentNode) overlay.remove();
         }, 1000);
@@ -668,6 +783,11 @@ kiwi.plugin('customise', function(kiwi, log) {
     setTimeout(function() {
         if (!connected) showFailure();
     }, 180000);
+
+
+    /* =====================================================
+       CAMERA CONTROLS - FEMALE ONLY
+       ===================================================== */
 
     function updateFchatCamera() {
         var soundPanel = document.getElementById('fchat-sound-controls');
@@ -706,16 +826,24 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     setInterval(updateFchatCamera, 1000);
 
+
+    /* =====================================================
+       BACKGROUND AUDIO TEST
+       Replaces digital silence with a very quiet tone.
+       ===================================================== */
+
     function createSilentWavURL() {
         var sampleRate = 8000;
         var duration = 1;
         var samples = sampleRate * duration;
-        var dataSize = samples;
+        var dataSize = samples * 2;
         var buffer = new ArrayBuffer(44 + dataSize);
         var view = new DataView(buffer);
 
         function writeString(offset, value) {
-            for (var i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
+            for (var i = 0; i < value.length; i++) {
+                view.setUint8(offset + i, value.charCodeAt(i));
+            }
         }
 
         writeString(0, 'RIFF');
@@ -726,13 +854,17 @@ kiwi.plugin('customise', function(kiwi, log) {
         view.setUint16(20, 1, true);
         view.setUint16(22, 1, true);
         view.setUint32(24, sampleRate, true);
-        view.setUint32(28, sampleRate, true);
-        view.setUint16(32, 1, true);
-        view.setUint16(34, 8, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
         writeString(36, 'data');
         view.setUint32(40, dataSize, true);
 
-        for (var i = 0; i < samples; i++) view.setUint8(44 + i, 128);
+        for (var i = 0; i < samples; i++) {
+            var fade = Math.min(1, i / 100, (samples - i) / 100);
+            var sample = Math.sin(2 * Math.PI * 220 * i / sampleRate);
+            view.setInt16(44 + i * 2, sample * 500 * fade, true);
+        }
 
         var wavBlob = new Blob([buffer], {type:'audio/wav'});
         return URL.createObjectURL(wavBlob);
@@ -745,7 +877,8 @@ kiwi.plugin('customise', function(kiwi, log) {
         silentAudio.id = 'fchat-silent-audio';
         silentAudio.loop = true;
         silentAudio.preload = 'auto';
-        silentAudio.volume = 0;
+        silentAudio.volume = 0.03;
+        silentAudio.setAttribute('playsinline', '');
 
         var silentURL = createSilentWavURL();
         silentAudio.src = silentURL;
@@ -792,24 +925,43 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         playButton.addEventListener('click', function() {
             var promise = silentAudio.play();
-            if (promise && promise.catch) {
-                promise.catch(function(error) {
-                    console.warn('[FCHAT SILENT AUDIO PLAY]', error);
+
+            if (promise && promise.then) {
+                promise.then(function() {
+                    recordFchatKeepAlive('background-audio-playing');
+                }).catch(function(error) {
+                    recordFchatKeepAlive('background-audio-play-failed');
+                    console.warn('[FCHAT AUDIO PLAY]', error);
                 });
             }
         });
 
         stopButton.addEventListener('click', function() {
             silentAudio.pause();
-            try { silentAudio.currentTime = 0; } catch (e) {}
+
+            try {
+                silentAudio.currentTime = 0;
+            } catch (e) {}
+
+            recordFchatKeepAlive('background-audio-stopped');
         });
 
         silentAudio.addEventListener('playing', function() {
-            console.log('[FCHAT] Silent audio is playing.');
+            console.log('[FCHAT] Background test audio is playing.');
+            recordFchatKeepAlive('audio-playing-event');
+        });
+
+        silentAudio.addEventListener('pause', function() {
+            recordFchatKeepAlive('audio-pause-event');
+        });
+
+        silentAudio.addEventListener('ended', function() {
+            recordFchatKeepAlive('audio-ended-event');
         });
 
         silentAudio.addEventListener('error', function() {
-            console.warn('[FCHAT] Silent audio error.');
+            console.warn('[FCHAT] Background audio error:', silentAudio.error);
+            recordFchatKeepAlive('audio-error-event');
         });
 
         positionFchatControls();
