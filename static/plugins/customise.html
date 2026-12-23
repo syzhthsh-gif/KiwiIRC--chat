@@ -267,6 +267,10 @@ kiwi.plugin('customise', function(kiwi, log) {
     var fchatNickChangeAttempts = 0;
     var fchatLastNickChange = 0;
 
+    // Χρόνος αναμονής για ταυτοποίηση NickServ: 50 δευτερόλεπτα
+    var FCHAT_NICK_CHANGE_DELAY = 50000;
+    var fchatNickChangeTimer = null;
+
     console.log('[FCHAT] Initial nickname:', nick);
 
     // =====================================
@@ -492,6 +496,7 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     // =====================================
     // FCHAT: ΕΛΕΓΧΟΣ NICK SERV
+    // ΑΝΑΜΟΝΗ 50 ΔΕΥΤΕΡΟΛΕΠΤΩΝ
     // =====================================
 
     kiwi.on('irc.notice', function(event, network) {
@@ -509,6 +514,30 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         if (sender !== 'nickserv') return;
 
+        // ΕΠΙΤΥΧΗΣ ΤΑΥΤΟΠΟΙΗΣΗ NICKSERV
+        var identified =
+            /You are now identified/i.test(message) ||
+            /You have logged in using NickServ/i.test(message) ||
+            /You are now logged in/i.test(message) ||
+            /You have successfully identified/i.test(message) ||
+            /Έχετε συνδεθεί ως/i.test(message) ||
+            /Έχετε ταυτοποιηθεί/i.test(message);
+
+        if (identified) {
+
+            if (fchatNickChangeTimer) {
+                clearTimeout(fchatNickChangeTimer);
+                fchatNickChangeTimer = null;
+            }
+
+            console.log(
+                '[FCHAT] NickServ identification successful. Nick change cancelled.'
+            );
+
+            return;
+        }
+
+        // ΕΛΕΓΧΟΣ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICKNAME
         var registeredNick =
             /This nickname is registered/i.test(message) ||
             /nickname.*registered/i.test(message) ||
@@ -517,9 +546,28 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         if (!registeredNick) return;
 
-        console.warn('[FCHAT] Registered nickname detected');
+        console.warn(
+            '[FCHAT] Registered nickname detected. Waiting for identification.'
+        );
 
-        changeToNewFchatNick(network);
+        // ΑΠΟΦΥΓΗ ΠΟΛΛΑΠΛΩΝ ΧΡΟΝΟΜΕΤΡΩΝ
+        if (fchatNickChangeTimer) {
+            clearTimeout(fchatNickChangeTimer);
+        }
+
+        // ΑΝΑΜΟΝΗ 50 ΔΕΥΤΕΡΟΛΕΠΤΩΝ
+        fchatNickChangeTimer = setTimeout(function() {
+
+            fchatNickChangeTimer = null;
+
+            console.warn(
+                '[FCHAT] Identification timeout. Changing nickname.'
+            );
+
+            changeToNewFchatNick(network);
+
+        }, FCHAT_NICK_CHANGE_DELAY);
+
     });
 
     // =====================================
