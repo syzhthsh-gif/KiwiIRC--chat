@@ -1,7 +1,8 @@
+
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body, body * {
-    font-weight: 700 !important;
+    font-weight:700 !important;
 }
 
 /* FCHAT: IRC ΧΡΩΜΑΤΑ ΣΤΟ TOPIC */
@@ -127,6 +128,19 @@ a.kiwi-statebrowser-network-name,
 #fchat-sound-controls button.fchat-sound-off {
     background:#777;
     color:white;
+    border-color:#777;
+}
+
+/* FCHAT BACKGROUND AUDIO TEST */
+#fchat-sound-controls button.fchat-activity-on {
+    background:#176b45;
+    color:#fff;
+    border-color:#176b45;
+}
+
+#fchat-sound-controls button.fchat-activity-off {
+    background:#777;
+    color:#fff;
     border-color:#777;
 }
 
@@ -302,6 +316,94 @@ kiwi.plugin('customise', function(kiwi, log) {
         exit: localStorage.getItem('fchat_sound_exit') !== 'off',
         private: localStorage.getItem('fchat_sound_private') !== 'off'
     };
+
+    // =====================================
+    // FCHAT: ΔΟΚΙΜΑΣΤΙΚΟΣ BACKGROUND AUDIO
+    // ΠΟΛΥ ΧΑΜΗΛΗ ΕΝΤΑΣΗ
+    // =====================================
+
+    var fchatActivityAudio = null;
+    var fchatActivityOscillator = null;
+    var fchatActivityGain = null;
+    var fchatActivityEnabled = false;
+
+    async function startFchatActivityAudio() {
+
+        var AudioContextClass =
+            window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) {
+            throw new Error(
+                'Ο browser δεν υποστηρίζει Web Audio API.'
+            );
+        }
+
+        if (
+            !fchatActivityAudio ||
+            fchatActivityAudio.state === 'closed'
+        ) {
+            fchatActivityAudio = new AudioContextClass();
+        }
+
+        if (fchatActivityAudio.state === 'suspended') {
+            await fchatActivityAudio.resume();
+        }
+
+        if (fchatActivityAudio.state !== 'running') {
+            throw new Error(
+                'Το AudioContext δεν ξεκίνησε. Κατάσταση: ' +
+                fchatActivityAudio.state
+            );
+        }
+
+        if (!fchatActivityOscillator) {
+
+            fchatActivityOscillator =
+                fchatActivityAudio.createOscillator();
+
+            fchatActivityGain =
+                fchatActivityAudio.createGain();
+
+            fchatActivityOscillator.type = 'sine';
+            fchatActivityOscillator.frequency.value = 220;
+
+            fchatActivityGain.gain.value = 0.002;
+
+            fchatActivityOscillator.connect(fchatActivityGain);
+            fchatActivityGain.connect(fchatActivityAudio.destination);
+
+            fchatActivityOscillator.start();
+        }
+
+        fchatActivityEnabled = true;
+
+        return fchatActivityAudio.state;
+    }
+
+    function stopFchatActivityAudio() {
+
+        if (fchatActivityOscillator) {
+            try {
+                fchatActivityOscillator.stop();
+            } catch (e) {}
+
+            try {
+                fchatActivityOscillator.disconnect();
+            } catch (e) {}
+
+            fchatActivityOscillator = null;
+        }
+
+        if (fchatActivityGain) {
+            try {
+                fchatActivityGain.disconnect();
+            } catch (e) {}
+
+            fchatActivityGain = null;
+        }
+
+        fchatActivityEnabled = false;
+    }
 
     // =====================================
     // FCHAT: ΞΕΚΛΕΙΔΩΜΑ ΗΧΟΥ
@@ -514,7 +616,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         if (sender !== 'nickserv') return;
 
-        // ΕΠΙΤΥΧΗΣ ΤΑΥΤΟΠΟΙΗΣΗ NICKSERV
         var identified =
             /You are now identified/i.test(message) ||
             /You have logged in using NickServ/i.test(message) ||
@@ -537,7 +638,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             return;
         }
 
-        // ΕΛΕΓΧΟΣ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICKNAME
         var registeredNick =
             /This nickname is registered/i.test(message) ||
             /nickname.*registered/i.test(message) ||
@@ -550,12 +650,10 @@ kiwi.plugin('customise', function(kiwi, log) {
             '[FCHAT] Registered nickname detected. Waiting for identification.'
         );
 
-        // ΑΠΟΦΥΓΗ ΠΟΛΛΑΠΛΩΝ ΧΡΟΝΟΜΕΤΡΩΝ
         if (fchatNickChangeTimer) {
             clearTimeout(fchatNickChangeTimer);
         }
 
-        // ΑΝΑΜΟΝΗ 50 ΔΕΥΤΕΡΟΛΕΠΤΩΝ
         fchatNickChangeTimer = setTimeout(function() {
 
             fchatNickChangeTimer = null;
@@ -752,7 +850,8 @@ kiwi.plugin('customise', function(kiwi, log) {
             '<div class="fchat-sound-title">ΡΥΘΜΙΣΕΙΣ ΗΧΟΥ</div>' +
             '<button type="button" data-sound="join"></button>' +
             '<button type="button" data-sound="exit"></button>' +
-            '<button type="button" data-sound="private"></button>';
+            '<button type="button" data-sound="private"></button>' +
+            '<button type="button" id="fchat-activity-toggle" class="fchat-activity-off">BACKGROUND AUDIO: OFF</button>';
 
         var labels = {
             join:'ΕΙΣΟΔΟΣ (JOIN)',
@@ -798,6 +897,67 @@ kiwi.plugin('customise', function(kiwi, log) {
                 });
             }
         );
+
+        // BACKGROUND AUDIO ON/OFF
+
+        var activityButton = panel.querySelector(
+            '#fchat-activity-toggle'
+        );
+
+        activityButton.addEventListener('click', async function() {
+
+            if (fchatActivityEnabled) {
+
+                stopFchatActivityAudio();
+
+                activityButton.textContent =
+                    'BACKGROUND AUDIO: OFF';
+
+                activityButton.className =
+                    'fchat-activity-off';
+
+                return;
+            }
+
+            activityButton.disabled = true;
+
+            activityButton.textContent =
+                'BACKGROUND AUDIO: STARTING...';
+
+            try {
+
+                await startFchatActivityAudio();
+
+                activityButton.textContent =
+                    'BACKGROUND AUDIO: ON';
+
+                activityButton.className =
+                    'fchat-activity-on';
+
+                console.log(
+                    '[FCHAT] Background test audio running.'
+                );
+
+            } catch (error) {
+
+                stopFchatActivityAudio();
+
+                activityButton.textContent =
+                    'BACKGROUND AUDIO: ERROR';
+
+                activityButton.className =
+                    'fchat-activity-off';
+
+                console.warn(
+                    '[FCHAT] Background test audio failed:',
+                    error
+                );
+
+            } finally {
+
+                activityButton.disabled = false;
+            }
+        });
 
         updateSoundButtons();
 
