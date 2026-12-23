@@ -1099,30 +1099,43 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         document.body.appendChild(controls);
 
-        // ΘΕΣΗ ΔΙΠΛΑ ΣΤΟ ΓΡΑΝΑΖΙ
+        // ΚΕΝΤΡΑΡΙΣΜΑ ΠΑΝΩ ΑΠΟ ΤΟΝ ΚΥΚΛΟ F
 
         function positionFchatRadio() {
+
+            var sidebar = document.querySelector(
+                '.kiwi-statebrowser'
+            );
 
             var gear = document.querySelector(
                 '.kiwi-statebrowser-appsettings'
             );
 
-            if (!gear) {
+            if (!sidebar || !gear) {
                 controls.style.display = 'none';
                 return;
             }
 
-            var rect = gear.getBoundingClientRect();
+            var sidebarRect = sidebar.getBoundingClientRect();
+            var gearRect = gear.getBoundingClientRect();
 
-            if (!rect.width || !rect.height) {
+            if (!sidebarRect.width || !gearRect.height) {
                 controls.style.display = 'none';
                 return;
             }
 
-            // ΟΛΗ Η ΣΕΙΡΑ 7px ΠΙΟ ΑΡΙΣΤΕΡΑ
+            // ΟΡΙΖΟΝΤΙΟ ΚΕΝΤΡΑΡΙΣΜΑ ΣΤΟ SIDEBAR
             controls.style.display = 'flex';
-            controls.style.left = (rect.right + 3) + 'px';
-            controls.style.top = (rect.top + rect.height / 2) + 'px';
+
+            controls.style.left =
+                (
+                    sidebarRect.left +
+                    (sidebarRect.width - controls.offsetWidth) / 2
+                ) + 'px';
+
+            // ΔΙΑΤΗΡΗΣΗ ΤΟΥ ΥΨΟΥΣ ΣΕ ΣΧΕΣΗ ΜΕ ΤΟ ΓΡΑΝΑΖΙ
+            controls.style.top =
+                (gearRect.top + gearRect.height / 2) + 'px';
         }
 
         // PLAY
@@ -1139,9 +1152,10 @@ kiwi.plugin('customise', function(kiwi, log) {
             }
         });
 
-        // STOP
+        // STOP - ΚΛΕΙΝΕΙ ΜΟΝΟ ΤΟ ΜΕΓΑΦΩΝΟ
 
         stopButton.addEventListener('click', function() {
+
             radioAudio.pause();
 
             try {
@@ -1149,6 +1163,7 @@ kiwi.plugin('customise', function(kiwi, log) {
             } catch (e) {}
 
             indicator.style.display = 'none';
+
         });
 
         // ΕΝΔΕΙΞΗ ΟΤΑΝ ΠΑΙΖΕΙ ΤΟ ΡΑΔΙΟΦΩΝΟ
@@ -1179,7 +1194,7 @@ kiwi.plugin('customise', function(kiwi, log) {
             positionFchatRadio();
         });
 
-        // ΑΠΟΚΡΥΨΗ ΕΝΔΕΙΞΗΣ ΟΤΑΝ ΣΤΑΜΑΤΑΕΙ
+        // ΑΠΟΚΡΥΨΗ ΜΟΝΟ ΤΗΣ ΕΝΔΕΙΞΗΣ ΟΤΑΝ ΣΤΑΜΑΤΑΕΙ
 
         radioAudio.addEventListener('pause', function() {
             indicator.style.display = 'none';
