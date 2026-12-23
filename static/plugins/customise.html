@@ -185,7 +185,7 @@ a.kiwi-statebrowser-network-name,
 #fchat-radio-play {
     background: #d9edf7;
     color: #31708f;
-    transform: translateX(-7px);
+    transform: none;
 }
 
 #fchat-radio-stop {
@@ -1119,9 +1119,9 @@ kiwi.plugin('customise', function(kiwi, log) {
                 return;
             }
 
-            // ΟΛΗ Η ΣΕΙΡΑ 3px ΠΙΟ ΔΕΞΙΑ
+            // ΟΛΗ Η ΣΕΙΡΑ 7px ΠΙΟ ΑΡΙΣΤΕΡΑ
             controls.style.display = 'flex';
-            controls.style.left = (rect.right + 10) + 'px';
+            controls.style.left = (rect.right + 3) + 'px';
             controls.style.top = (rect.top + rect.height / 2) + 'px';
         }
 
