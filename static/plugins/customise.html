@@ -1,3 +1,4 @@
+
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body,
@@ -440,140 +441,8 @@ kiwi.plugin('customise', function(kiwi, log) {
     });
 
     // =====================================
-    // FCHAT: ΚΑΤΟΧΥΡΩΜΕΝΟ NICKNAME
-    // =====================================
-
-    var FCHAT_NICK_WARNING_DELAY = 10;
-    var FCHAT_NICK_CHANGE_DELAY = 50;
-
-    var fchatNickTimer = null;
-    var fchatNickPending = false;
-    var fchatNickOriginal = '';
-    var fchatNickNetwork = null;
-    var fchatNickAutoChanging = false;
-    var fchatNickRetryCount = 0;
-
-    function cancelFchatNickChange() {
-        if (fchatNickTimer) {
-            clearTimeout(fchatNickTimer);
-        }
-
-        fchatNickTimer = null;
-        fchatNickPending = false;
-        fchatNickAutoChanging = false;
-        fchatNickRetryCount = 0;
-    }
-
-    function generateFchatNick() {
-        var number = Math.floor(Math.random() * 10000);
-
-        return 'fchat_' + String(number).padStart(4, '0');
-    }
-
-    function sendFchatNickChange() {
-        if (!fchatNickPending) return;
-
-        var currentNick = getFchatOwnNick(fchatNickNetwork);
-
-        if (
-            currentNick &&
-            currentNick.toLowerCase() !== fchatNickOriginal.toLowerCase()
-        ) {
-            cancelFchatNickChange();
-            return;
-        }
-
-        var newNick = generateFchatNick();
-
-        fchatNickAutoChanging = true;
-        fchatNickPending = false;
-        fchatNickRetryCount = 0;
-
-        kiwi.emit('input.raw', '/nick ' + newNick);
-
-        fchatNickTimer = null;
-    }
-
-    function startFchatNickCheck(network) {
-        if (fchatNickPending || fchatNickAutoChanging) return;
-
-        fchatNickNetwork =
-            network || kiwi.state.getActiveNetwork();
-
-        fchatNickOriginal = getFchatOwnNick(fchatNickNetwork);
-
-        if (!fchatNickOriginal) return;
-
-        fchatNickPending = true;
-
-        fchatNickTimer = setTimeout(function() {
-            if (!fchatNickPending) return;
-
-            var currentNick = getFchatOwnNick(fchatNickNetwork);
-
-            if (
-                currentNick &&
-                currentNick.toLowerCase() !== fchatNickOriginal.toLowerCase()
-            ) {
-                cancelFchatNickChange();
-                return;
-            }
-
-            fchatNickTimer = setTimeout(function() {
-                sendFchatNickChange();
-            }, FCHAT_NICK_CHANGE_DELAY * 1000);
-
-        }, FCHAT_NICK_WARNING_DELAY * 1000);
-    }
-
-    kiwi.on('irc.nick', function(event, network) {
-        if (!fchatNickPending && !fchatNickAutoChanging) return;
-
-        if (
-            network &&
-            fchatNickNetwork &&
-            network.id !== fchatNickNetwork.id
-        ) {
-            return;
-        }
-
-        var currentNick = getFchatOwnNick(network || fchatNickNetwork);
-
-        if (
-            currentNick &&
-            currentNick.toLowerCase() !== fchatNickOriginal.toLowerCase()
-        ) {
-            cancelFchatNickChange();
-        }
-    });
-
-    kiwi.on('irc.raw.433', function(command, event, network) {
-        if (!fchatNickAutoChanging) return;
-
-        if (
-            network &&
-            fchatNickNetwork &&
-            network.id !== fchatNickNetwork.id
-        ) {
-            return;
-        }
-
-        if (fchatNickRetryCount >= 5) {
-            fchatNickAutoChanging = false;
-            console.warn('[FCHAT NICK] Δεν βρέθηκε διαθέσιμο nickname.');
-            return;
-        }
-
-        fchatNickRetryCount++;
-
-        var retryNick = generateFchatNick();
-
-        kiwi.emit('input.raw', '/nick ' + retryNick);
-    });
-
-    // =====================================
     // FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
-    // ΚΑΙ ΕΛΕΓΧΟΣ ΕΠΙΤΥΧΟΥΣ IDENTIFY
+    // ΚΑΙ ΠΡΟΕΙΔΟΠΟΙΗΣΗ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICK
     // =====================================
 
     kiwi.on('message.render', function(eventObj) {
@@ -584,17 +453,8 @@ kiwi.plugin('customise', function(kiwi, log) {
         var messageText = String(msg.message || '').trim();
         var messageNick = String(msg.nick || '').trim();
 
-        if (
-            messageNick.toLowerCase() === 'nickserv' &&
-            (
-                /You are now identified/i.test(messageText) ||
-                /You have logged in using NickServ/i.test(messageText) ||
-                /Έχετε συνδεθεί ως/i.test(messageText)
-            )
-        ) {
-            cancelFchatNickChange();
-            return;
-        }
+        // Αν το nickname είναι κατοχυρωμένο,
+        // εμφανίζουμε προειδοποίηση χωρίς αυτόματη αλλαγή.
 
         if (
             messageNick.toLowerCase() === 'nickserv' &&
@@ -606,10 +466,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             msg.message =
                 'Αυτό το nickname είναι ήδη κατοχυρωμένο. ' +
                 'Παρακαλώ επίλεξε άλλο όνομα και ξαναμπές στο Fchat.';
-
-            startFchatNickCheck(
-                eventObj.network || kiwi.state.getActiveNetwork()
-            );
 
             return;
         }
@@ -856,7 +712,7 @@ kiwi.plugin('customise', function(kiwi, log) {
     }
 
     // =====================================
-    // ΑΥΤΟΜΑΤΗ ΕΙΣΑΓΩΓΗ NICKNAME
+    // ΑΥΤΟΜΑΤΗ ΕΙΣΑΓΩΓΗ NICKNAME ΑΠΟ URL
     // =====================================
 
     if (nick) {
@@ -975,11 +831,12 @@ kiwi.plugin('customise', function(kiwi, log) {
             window.location.reload();
         });
 
+    // Αναμονή 180 δευτερολέπτων πριν εμφανιστεί αποτυχία σύνδεσης.
     setTimeout(function() {
         if (!connected) {
             showFailure();
         }
-    }, 90000);
+    }, 180000);
 
     // =====================================
     // FCHAT: ΚΑΜΕΡΑ ΜΟΝΟ ΣΤΟ #FEMALE
@@ -1124,7 +981,6 @@ kiwi.plugin('customise', function(kiwi, log) {
                 return;
             }
 
-            // ΟΡΙΖΟΝΤΙΟ ΚΕΝΤΡΑΡΙΣΜΑ ΣΤΟ SIDEBAR
             controls.style.display = 'flex';
 
             controls.style.left =
@@ -1133,7 +989,6 @@ kiwi.plugin('customise', function(kiwi, log) {
                     (sidebarRect.width - controls.offsetWidth) / 2
                 ) + 'px';
 
-            // ΔΙΑΤΗΡΗΣΗ ΤΟΥ ΥΨΟΥΣ ΣΕ ΣΧΕΣΗ ΜΕ ΤΟ ΓΡΑΝΑΖΙ
             controls.style.top =
                 (gearRect.top + gearRect.height / 2) + 'px';
         }
@@ -1163,7 +1018,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             } catch (e) {}
 
             indicator.style.display = 'none';
-
         });
 
         // ΕΝΔΕΙΞΗ ΟΤΑΝ ΠΑΙΖΕΙ ΤΟ ΡΑΔΙΟΦΩΝΟ
