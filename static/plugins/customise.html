@@ -1,3 +1,4 @@
+
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body, body * {
@@ -514,7 +515,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         if (sender !== 'nickserv') return;
 
-        // ΕΠΙΤΥΧΗΣ ΤΑΥΤΟΠΟΙΗΣΗ NICKSERV
         var identified =
             /You are now identified/i.test(message) ||
             /You have logged in using NickServ/i.test(message) ||
@@ -537,7 +537,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             return;
         }
 
-        // ΕΛΕΓΧΟΣ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICKNAME
         var registeredNick =
             /This nickname is registered/i.test(message) ||
             /nickname.*registered/i.test(message) ||
@@ -550,12 +549,10 @@ kiwi.plugin('customise', function(kiwi, log) {
             '[FCHAT] Registered nickname detected. Waiting for identification.'
         );
 
-        // ΑΠΟΦΥΓΗ ΠΟΛΛΑΠΛΩΝ ΧΡΟΝΟΜΕΤΡΩΝ
         if (fchatNickChangeTimer) {
             clearTimeout(fchatNickChangeTimer);
         }
 
-        // ΑΝΑΜΟΝΗ 50 ΔΕΥΤΕΡΟΛΕΠΤΩΝ
         fchatNickChangeTimer = setTimeout(function() {
 
             fchatNickChangeTimer = null;
@@ -1128,6 +1125,7 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     // =====================================
     // CHRISTMAS RADIO: AUDIO PLAYER
+    // ΜΕ ANDROID MEDIA SESSION
     // =====================================
 
     function createFchatRadio() {
@@ -1140,6 +1138,8 @@ kiwi.plugin('customise', function(kiwi, log) {
         radioAudio.id = 'fchat-christmas-radio';
         radioAudio.loop = true;
         radioAudio.preload = 'none';
+        radioAudio.playsInline = true;
+        radioAudio.setAttribute('playsinline', '');
 
         var radioSource1 = document.createElement('source');
 
@@ -1159,6 +1159,78 @@ kiwi.plugin('customise', function(kiwi, log) {
         radioAudio.appendChild(radioSource2);
 
         document.body.appendChild(radioAudio);
+
+        // =====================================
+        // ANDROID / CHROME MEDIA SESSION
+        // =====================================
+
+        var fchatMediaSession = navigator.mediaSession || null;
+
+        function updateFchatMediaState(state) {
+
+            if (!fchatMediaSession) return;
+
+            try {
+                fchatMediaSession.playbackState = state;
+            } catch (e) {
+                console.warn('[FCHAT MEDIA SESSION STATE]', e);
+            }
+        }
+
+        if (fchatMediaSession) {
+
+            try {
+
+                if (typeof MediaMetadata !== 'undefined') {
+
+                    fchatMediaSession.metadata = new MediaMetadata({
+                        title: 'Christmas Radio',
+                        artist: 'fchat',
+                        album: 'fchat Christmas Radio'
+                    });
+                }
+
+                if (typeof fchatMediaSession.setActionHandler === 'function') {
+
+                    fchatMediaSession.setActionHandler('play', function() {
+
+                        var promise = radioAudio.play();
+
+                        if (promise && promise.catch) {
+                            promise.catch(function(error) {
+                                console.warn('[FCHAT MEDIA PLAY]', error);
+                                updateFchatMediaState('paused');
+                            });
+                        }
+                    });
+
+                    fchatMediaSession.setActionHandler('pause', function() {
+
+                        radioAudio.pause();
+                    });
+
+                    fchatMediaSession.setActionHandler('stop', function() {
+
+                        radioAudio.pause();
+
+                        try {
+                            radioAudio.currentTime = 0;
+                        } catch (e) {}
+
+                        updateFchatMediaState('paused');
+                    });
+                }
+
+                console.log('[FCHAT] Media Session supported and initialized.');
+
+            } catch (e) {
+                console.warn('[FCHAT MEDIA SESSION INIT]', e);
+            }
+
+        } else {
+
+            console.log('[FCHAT] Media Session is not supported.');
+        }
 
         // RADIO CONTROLS
 
@@ -1224,7 +1296,9 @@ kiwi.plugin('customise', function(kiwi, log) {
                 (gearRect.top + gearRect.height / 2) + 'px';
         }
 
+        // =====================================
         // PLAY
+        // =====================================
 
         playButton.addEventListener('click', function() {
 
@@ -1237,11 +1311,14 @@ kiwi.plugin('customise', function(kiwi, log) {
                     console.warn('[CHRISTMAS RADIO PLAY]', error);
 
                     indicator.style.display = 'none';
+                    updateFchatMediaState('paused');
                 });
             }
         });
 
+        // =====================================
         // STOP
+        // =====================================
 
         stopButton.addEventListener('click', function() {
 
@@ -1252,9 +1329,12 @@ kiwi.plugin('customise', function(kiwi, log) {
             } catch (e) {}
 
             indicator.style.display = 'none';
+            updateFchatMediaState('paused');
         });
 
+        // =====================================
         // ΕΝΔΕΙΞΗ ΟΤΑΝ ΠΑΙΖΕΙ
+        // =====================================
 
         radioAudio.addEventListener('playing', function() {
 
@@ -1281,20 +1361,46 @@ kiwi.plugin('customise', function(kiwi, log) {
 
             indicator.style.display = 'flex';
 
+            updateFchatMediaState('playing');
+
             positionFchatRadio();
         });
 
+        // =====================================
+        // PAUSE
+        // =====================================
+
         radioAudio.addEventListener('pause', function() {
+
             indicator.style.display = 'none';
+
+            updateFchatMediaState('paused');
         });
+
+        // =====================================
+        // ERROR
+        // =====================================
 
         radioAudio.addEventListener('error', function() {
 
             indicator.style.display = 'none';
 
+            updateFchatMediaState('paused');
+
             console.warn(
                 '[CHRISTMAS RADIO] Δεν ήταν δυνατή η αναπαραγωγή.'
             );
+        });
+
+        // =====================================
+        // ΤΕΛΟΣ ΑΝΑΠΑΡΑΓΩΓΗΣ
+        // =====================================
+
+        radioAudio.addEventListener('ended', function() {
+
+            indicator.style.display = 'none';
+
+            updateFchatMediaState('paused');
         });
 
         positionFchatRadio();
