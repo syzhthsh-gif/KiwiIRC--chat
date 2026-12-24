@@ -2,7 +2,7 @@
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body, body * {
-    font-weight: 700 !important;
+    font-weight:700 !important;
 }
 
 /* FCHAT: IRC ΧΡΩΜΑΤΑ ΣΤΟ TOPIC */
@@ -268,14 +268,13 @@ kiwi.plugin('customise', function(kiwi, log) {
     var fchatNickChangeAttempts = 0;
     var fchatLastNickChange = 0;
 
-    // Χρόνος αναμονής για ταυτοποίηση NickServ: 50 δευτερόλεπτα
     var FCHAT_NICK_CHANGE_DELAY = 50000;
     var fchatNickChangeTimer = null;
 
     console.log('[FCHAT] Initial nickname:', nick);
 
     // =====================================
-    // FCHAT: ΡΥΘΜΙΣΕΙΣ ΗΧΩΝ
+    // FCHAT: ΡΥΘΜΙΣΕΙΣ ΗΧΩΝ - LAZY LOADING
     // =====================================
 
     var fchatSounds = {
@@ -293,9 +292,8 @@ kiwi.plugin('customise', function(kiwi, log) {
     };
 
     Object.keys(fchatSounds).forEach(function(key) {
-        fchatSounds[key].preload = 'auto';
+        fchatSounds[key].preload = 'none';
         fchatSounds[key].volume = 0.8;
-        fchatSounds[key].load();
     });
 
     var fchatSoundSettings = {
@@ -315,27 +313,7 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         fchatAudioUnlocked = true;
 
-        var audio = fchatSounds.join;
-        if (!audio) return;
-
-        audio.muted = true;
-
-        var promise = audio.play();
-
-        if (promise && promise.then) {
-            promise.then(function() {
-                audio.pause();
-                audio.currentTime = 0;
-                audio.muted = false;
-            }).catch(function(error) {
-                audio.muted = false;
-                console.warn('[FCHAT AUDIO UNLOCK]', error);
-            });
-        } else {
-            audio.pause();
-            audio.currentTime = 0;
-            audio.muted = false;
-        }
+        console.log('[FCHAT] Audio unlocked.');
     }
 
     document.addEventListener('pointerdown', unlockFchatAudio, {
@@ -348,7 +326,7 @@ kiwi.plugin('customise', function(kiwi, log) {
     });
 
     // =====================================
-    // FCHAT: ΑΝΑΠΑΡΑΓΩΓΗ ΗΧΟΥ
+    // FCHAT: ΑΝΑΠΑΡΑΓΩΓΗ ΗΧΟΥ - ON DEMAND
     // =====================================
 
     function playFchatSound(type) {
@@ -1205,7 +1183,6 @@ kiwi.plugin('customise', function(kiwi, log) {
                     });
 
                     fchatMediaSession.setActionHandler('pause', function() {
-
                         radioAudio.pause();
                     });
 
