@@ -1,4 +1,3 @@
-
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body, body * {
@@ -236,260 +235,6 @@ a.kiwi-statebrowser-network-name,
 kiwi.plugin('customise', function(kiwi, log) {
 
     var params = new URLSearchParams(window.location.search);
-
-    // =====================================
-    // FCHAT DIAGNOSTICS
-    // BACKGROUND / NETWORK / IRC / RADIO
-    // =====================================
-
-    var fchatDiagKey = 'fchat_background_diagnostics';
-    var fchatDiagLogs = [];
-    var fchatDiagClients = new WeakSet();
-
-    try {
-        fchatDiagLogs = JSON.parse(
-            localStorage.getItem(fchatDiagKey) || '[]'
-        );
-
-        if (!Array.isArray(fchatDiagLogs)) {
-            fchatDiagLogs = [];
-        }
-    } catch (e) {
-        fchatDiagLogs = [];
-    }
-
-    function fchatDiagLog(type, details) {
-
-        var entry = {
-            time: new Date().toISOString(),
-            type: type,
-            visibility: document.visibilityState,
-            online: navigator.onLine,
-            details: details || ''
-        };
-
-        fchatDiagLogs.push(entry);
-
-        if (fchatDiagLogs.length > 300) {
-            fchatDiagLogs = fchatDiagLogs.slice(-300);
-        }
-
-        try {
-            localStorage.setItem(
-                fchatDiagKey,
-                JSON.stringify(fchatDiagLogs)
-            );
-        } catch (e) {
-            console.warn('[FCHAT DIAGNOSTICS] Storage error:', e);
-        }
-
-        console.log('[FCHAT DIAGNOSTICS]', entry);
-    }
-
-    // Κατάσταση σελίδας
-    fchatDiagLog('DIAGNOSTICS_STARTED', {
-        userAgent: navigator.userAgent,
-        visibility: document.visibilityState
-    });
-
-    document.addEventListener('visibilitychange', function() {
-        fchatDiagLog('VISIBILITY_CHANGED');
-    });
-
-    window.addEventListener('pagehide', function(event) {
-        fchatDiagLog('PAGEHIDE', {
-            persisted: event.persisted
-        });
-    });
-
-    window.addEventListener('pageshow', function(event) {
-        fchatDiagLog('PAGESHOW', {
-            persisted: event.persisted
-        });
-    });
-
-    window.addEventListener('online', function() {
-        fchatDiagLog('BROWSER_ONLINE');
-    });
-
-    window.addEventListener('offline', function() {
-        fchatDiagLog('BROWSER_OFFLINE');
-    });
-
-    window.addEventListener('focus', function() {
-        fchatDiagLog('WINDOW_FOCUS');
-    });
-
-    window.addEventListener('blur', function() {
-        fchatDiagLog('WINDOW_BLUR');
-    });
-
-    document.addEventListener('freeze', function() {
-        fchatDiagLog('PAGE_FREEZE');
-    });
-
-    document.addEventListener('resume', function() {
-        fchatDiagLog('PAGE_RESUME');
-    });
-
-    // Σφάλματα JavaScript
-    window.addEventListener('error', function(event) {
-        fchatDiagLog('JAVASCRIPT_ERROR', {
-            message: event.message || '',
-            filename: event.filename || '',
-            line: event.lineno || 0
-        });
-    });
-
-    window.addEventListener('unhandledrejection', function(event) {
-        fchatDiagLog('UNHANDLED_PROMISE', {
-            reason: String(event.reason || '')
-        });
-    });
-
-    // Παρακολούθηση IRC client
-    function fchatDiagAttachNetwork(network) {
-
-        if (!network || !network.ircClient) return;
-
-        var client = network.ircClient;
-
-        if (
-            typeof client.on !== 'function' ||
-            fchatDiagClients.has(client)
-        ) {
-            return;
-        }
-
-        fchatDiagClients.add(client);
-
-        var ircEvents = [
-            'socket connected',
-            'registered',
-            'reconnecting',
-            'close',
-            'socket close'
-        ];
-
-        ircEvents.forEach(function(eventName) {
-
-            client.on(eventName, function() {
-
-                fchatDiagLog(
-                    'IRC_' + eventName.toUpperCase(),
-                    {
-                        connected: client.connected
-                    }
-                );
-
-            });
-
-        });
-
-        fchatDiagLog('IRC_DIAGNOSTIC_ATTACHED', {
-            connected: client.connected
-        });
-    }
-
-    // Προσπάθεια σύνδεσης με το ήδη ενεργό δίκτυο
-    try {
-        fchatDiagAttachNetwork(
-            kiwi.state.getActiveNetwork()
-        );
-    } catch (e) {
-        fchatDiagLog('IRC_INITIAL_ATTACH_ERROR', String(e));
-    }
-
-    // Το 001 επιβεβαιώνει ότι ολοκληρώθηκε η αρχική εγγραφή IRC.
-    // Χρησιμοποιείται επίσης για να συνδεθεί ο διαγνωστικός
-    // παρατηρητής με το πραγματικό IRC client.
-    kiwi.on('irc.raw.001', function(command, event, network) {
-
-        fchatDiagLog('KIWI_IRC_REGISTERED_001');
-
-        if (network) {
-            fchatDiagAttachNetwork(network);
-        } else {
-            try {
-                fchatDiagAttachNetwork(
-                    kiwi.state.getActiveNetwork()
-                );
-            } catch (e) {}
-        }
-    });
-
-    // Κουμπί εξαγωγής διαγνωστικών
-    function createFchatDiagnosticsButton() {
-
-        if (!document.body) return;
-
-        if (document.getElementById('fchat-diag-export')) {
-            return;
-        }
-
-        var button = document.createElement('button');
-
-        button.id = 'fchat-diag-export';
-        button.type = 'button';
-        button.textContent = 'ΛΗΨΗ FCHAT LOG';
-
-        button.style.cssText =
-            'position:fixed;' +
-            'right:8px;' +
-            'bottom:8px;' +
-            'z-index:2147483646;' +
-            'padding:8px 11px;' +
-            'background:#222D3B;' +
-            'color:white;' +
-            'border:1px solid #fff;' +
-            'border-radius:6px;' +
-            'font:bold 11px Georgia,serif;';
-
-        button.addEventListener('click', function() {
-
-            fchatDiagLog('LOG_EXPORTED');
-
-            var content = JSON.stringify(
-                fchatDiagLogs,
-                null,
-                2
-            );
-
-            var blob = new Blob(
-                [content],
-                {type:'application/json'}
-            );
-
-            var url = URL.createObjectURL(blob);
-            var link = document.createElement('a');
-
-            link.href = url;
-            link.download =
-                'fchat-diagnostics-' +
-                new Date().toISOString().replace(/[:.]/g, '-') +
-                '.json';
-
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-
-            setTimeout(function() {
-                URL.revokeObjectURL(url);
-            }, 5000);
-        });
-
-        document.body.appendChild(button);
-    }
-
-    if (document.body) {
-        createFchatDiagnosticsButton();
-    } else {
-        document.addEventListener(
-            'DOMContentLoaded',
-            createFchatDiagnosticsButton,
-            {once:true}
-        );
-    }
 
     // =====================================
     // FCHAT: ΑΥΤΟΜΑΤΟ NICKNAME
@@ -1407,6 +1152,51 @@ kiwi.plugin('customise', function(kiwi, log) {
         radioAudio.loop = true;
         radioAudio.preload = 'none';
 
+        // Περιορισμένη αυτόματη επανασύνδεση του radio stream.
+        // Δεν δημιουργεί τεχνητό ήχο και δεν επεμβαίνει στη σύνδεση IRC.
+        var radioRetryTimer = null;
+        var radioRetryCount = 0;
+        var radioHasPlayed = false;
+        var radioMaxRetries = 6;
+
+        function clearRadioRetry() {
+            if (radioRetryTimer) {
+                clearTimeout(radioRetryTimer);
+                radioRetryTimer = null;
+            }
+        }
+
+        function scheduleRadioRetry(reason) {
+            if (!radioHasPlayed || radioRetryTimer || radioRetryCount >= radioMaxRetries) {
+                return;
+            }
+
+            var delay = Math.min(30000, 3000 * Math.pow(2, radioRetryCount));
+            radioRetryCount++;
+
+            console.warn('[CHRISTMAS RADIO] Προσπάθεια επανασύνδεσης:', reason, radioRetryCount);
+
+            radioRetryTimer = setTimeout(function() {
+                radioRetryTimer = null;
+
+                try {
+                    radioAudio.pause();
+                    radioAudio.load();
+
+                    var retryPromise = radioAudio.play();
+                    if (retryPromise && retryPromise.catch) {
+                        retryPromise.catch(function(error) {
+                            console.warn('[CHRISTMAS RADIO RETRY]', error);
+                            scheduleRadioRetry('play rejected');
+                        });
+                    }
+                } catch (error) {
+                    console.warn('[CHRISTMAS RADIO RETRY]', error);
+                    scheduleRadioRetry('play failed');
+                }
+            }, delay);
+        }
+
         var radioSource1 = document.createElement('source');
 
         radioSource1.src =
@@ -1425,40 +1215,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         radioAudio.appendChild(radioSource2);
 
         document.body.appendChild(radioAudio);
-
-        // =====================================
-        // DIAGNOSTICS: RADIO EVENTS
-        // =====================================
-
-        [
-            'play',
-            'playing',
-            'pause',
-            'waiting',
-            'stalled',
-            'suspend',
-            'ended',
-            'error',
-            'loadstart',
-            'canplay'
-        ].forEach(function(eventName) {
-
-            radioAudio.addEventListener(eventName, function() {
-
-                fchatDiagLog(
-                    'RADIO_' + eventName.toUpperCase(),
-                    {
-                        paused: radioAudio.paused,
-                        readyState: radioAudio.readyState,
-                        networkState: radioAudio.networkState,
-                        currentTime: radioAudio.currentTime,
-                        currentSource: radioAudio.currentSrc
-                    }
-                );
-
-            });
-
-        });
 
         // RADIO CONTROLS
 
@@ -1527,20 +1283,16 @@ kiwi.plugin('customise', function(kiwi, log) {
         // PLAY
 
         playButton.addEventListener('click', function() {
-
-            fchatDiagLog('RADIO_PLAY_BUTTON_CLICKED');
+            clearRadioRetry();
+            radioRetryCount = 0;
+            radioHasPlayed = true;
 
             var promise = radioAudio.play();
 
             if (promise && promise.catch) {
 
                 promise.catch(function(error) {
-
-                    fchatDiagLog('RADIO_PLAY_PROMISE_REJECTED', {
-                        error: String(error)
-                    });
-
-                    console.warn('[CHRISTMAS RADIO PLAY]', error);
+console.warn('[CHRISTMAS RADIO PLAY]', error);
 
                     indicator.style.display = 'none';
                 });
@@ -1550,9 +1302,9 @@ kiwi.plugin('customise', function(kiwi, log) {
         // STOP
 
         stopButton.addEventListener('click', function() {
-
-            fchatDiagLog('RADIO_STOP_BUTTON_CLICKED');
-
+            clearRadioRetry();
+            radioRetryCount = 0;
+            radioHasPlayed = false;
             radioAudio.pause();
 
             try {
@@ -1565,6 +1317,9 @@ kiwi.plugin('customise', function(kiwi, log) {
         // ΕΝΔΕΙΞΗ ΟΤΑΝ ΠΑΙΖΕΙ
 
         radioAudio.addEventListener('playing', function() {
+            clearRadioRetry();
+            radioRetryCount = 0;
+            radioHasPlayed = true;
 
             var currentSource = String(
                 radioAudio.currentSrc || radioAudio.src || ''
@@ -1596,21 +1351,19 @@ kiwi.plugin('customise', function(kiwi, log) {
             indicator.style.display = 'none';
         });
 
+        radioAudio.addEventListener('stalled', function() {
+            scheduleRadioRetry('stream stalled');
+        });
+
+        radioAudio.addEventListener('waiting', function() {
+            if (radioHasPlayed) {
+                scheduleRadioRetry('stream waiting');
+            }
+        });
+
         radioAudio.addEventListener('error', function() {
-
             indicator.style.display = 'none';
-
-            fchatDiagLog('RADIO_ERROR_EVENT', {
-                errorCode: radioAudio.error
-                    ? radioAudio.error.code
-                    : null,
-                networkState: radioAudio.networkState,
-                readyState: radioAudio.readyState
-            });
-
-            console.warn(
-                '[CHRISTMAS RADIO] Δεν ήταν δυνατή η αναπαραγωγή.'
-            );
+            scheduleRadioRetry('stream error');
         });
 
         positionFchatRadio();
@@ -1625,8 +1378,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             childList:true,
             subtree:true
         });
-
-        setInterval(positionFchatRadio, 1500);
     }
 
     // ΕΚΚΙΝΗΣΗ CHRISTMAS RADIO
