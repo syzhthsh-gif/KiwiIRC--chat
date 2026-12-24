@@ -1,7 +1,8 @@
+
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body, body * {
-    font-weight: 700 !important;
+    font-weight:700 !important;
 }
 
 /* FCHAT: IRC ΧΡΩΜΑΤΑ ΣΤΟ TOPIC */
@@ -237,6 +238,260 @@ kiwi.plugin('customise', function(kiwi, log) {
     var params = new URLSearchParams(window.location.search);
 
     // =====================================
+    // FCHAT DIAGNOSTICS
+    // BACKGROUND / NETWORK / IRC / RADIO
+    // =====================================
+
+    var fchatDiagKey = 'fchat_background_diagnostics';
+    var fchatDiagLogs = [];
+    var fchatDiagClients = new WeakSet();
+
+    try {
+        fchatDiagLogs = JSON.parse(
+            localStorage.getItem(fchatDiagKey) || '[]'
+        );
+
+        if (!Array.isArray(fchatDiagLogs)) {
+            fchatDiagLogs = [];
+        }
+    } catch (e) {
+        fchatDiagLogs = [];
+    }
+
+    function fchatDiagLog(type, details) {
+
+        var entry = {
+            time: new Date().toISOString(),
+            type: type,
+            visibility: document.visibilityState,
+            online: navigator.onLine,
+            details: details || ''
+        };
+
+        fchatDiagLogs.push(entry);
+
+        if (fchatDiagLogs.length > 300) {
+            fchatDiagLogs = fchatDiagLogs.slice(-300);
+        }
+
+        try {
+            localStorage.setItem(
+                fchatDiagKey,
+                JSON.stringify(fchatDiagLogs)
+            );
+        } catch (e) {
+            console.warn('[FCHAT DIAGNOSTICS] Storage error:', e);
+        }
+
+        console.log('[FCHAT DIAGNOSTICS]', entry);
+    }
+
+    // Κατάσταση σελίδας
+    fchatDiagLog('DIAGNOSTICS_STARTED', {
+        userAgent: navigator.userAgent,
+        visibility: document.visibilityState
+    });
+
+    document.addEventListener('visibilitychange', function() {
+        fchatDiagLog('VISIBILITY_CHANGED');
+    });
+
+    window.addEventListener('pagehide', function(event) {
+        fchatDiagLog('PAGEHIDE', {
+            persisted: event.persisted
+        });
+    });
+
+    window.addEventListener('pageshow', function(event) {
+        fchatDiagLog('PAGESHOW', {
+            persisted: event.persisted
+        });
+    });
+
+    window.addEventListener('online', function() {
+        fchatDiagLog('BROWSER_ONLINE');
+    });
+
+    window.addEventListener('offline', function() {
+        fchatDiagLog('BROWSER_OFFLINE');
+    });
+
+    window.addEventListener('focus', function() {
+        fchatDiagLog('WINDOW_FOCUS');
+    });
+
+    window.addEventListener('blur', function() {
+        fchatDiagLog('WINDOW_BLUR');
+    });
+
+    document.addEventListener('freeze', function() {
+        fchatDiagLog('PAGE_FREEZE');
+    });
+
+    document.addEventListener('resume', function() {
+        fchatDiagLog('PAGE_RESUME');
+    });
+
+    // Σφάλματα JavaScript
+    window.addEventListener('error', function(event) {
+        fchatDiagLog('JAVASCRIPT_ERROR', {
+            message: event.message || '',
+            filename: event.filename || '',
+            line: event.lineno || 0
+        });
+    });
+
+    window.addEventListener('unhandledrejection', function(event) {
+        fchatDiagLog('UNHANDLED_PROMISE', {
+            reason: String(event.reason || '')
+        });
+    });
+
+    // Παρακολούθηση IRC client
+    function fchatDiagAttachNetwork(network) {
+
+        if (!network || !network.ircClient) return;
+
+        var client = network.ircClient;
+
+        if (
+            typeof client.on !== 'function' ||
+            fchatDiagClients.has(client)
+        ) {
+            return;
+        }
+
+        fchatDiagClients.add(client);
+
+        var ircEvents = [
+            'socket connected',
+            'registered',
+            'reconnecting',
+            'close',
+            'socket close'
+        ];
+
+        ircEvents.forEach(function(eventName) {
+
+            client.on(eventName, function() {
+
+                fchatDiagLog(
+                    'IRC_' + eventName.toUpperCase(),
+                    {
+                        connected: client.connected
+                    }
+                );
+
+            });
+
+        });
+
+        fchatDiagLog('IRC_DIAGNOSTIC_ATTACHED', {
+            connected: client.connected
+        });
+    }
+
+    // Προσπάθεια σύνδεσης με το ήδη ενεργό δίκτυο
+    try {
+        fchatDiagAttachNetwork(
+            kiwi.state.getActiveNetwork()
+        );
+    } catch (e) {
+        fchatDiagLog('IRC_INITIAL_ATTACH_ERROR', String(e));
+    }
+
+    // Το 001 επιβεβαιώνει ότι ολοκληρώθηκε η αρχική εγγραφή IRC.
+    // Χρησιμοποιείται επίσης για να συνδεθεί ο διαγνωστικός
+    // παρατηρητής με το πραγματικό IRC client.
+    kiwi.on('irc.raw.001', function(command, event, network) {
+
+        fchatDiagLog('KIWI_IRC_REGISTERED_001');
+
+        if (network) {
+            fchatDiagAttachNetwork(network);
+        } else {
+            try {
+                fchatDiagAttachNetwork(
+                    kiwi.state.getActiveNetwork()
+                );
+            } catch (e) {}
+        }
+    });
+
+    // Κουμπί εξαγωγής διαγνωστικών
+    function createFchatDiagnosticsButton() {
+
+        if (!document.body) return;
+
+        if (document.getElementById('fchat-diag-export')) {
+            return;
+        }
+
+        var button = document.createElement('button');
+
+        button.id = 'fchat-diag-export';
+        button.type = 'button';
+        button.textContent = 'ΛΗΨΗ FCHAT LOG';
+
+        button.style.cssText =
+            'position:fixed;' +
+            'right:8px;' +
+            'bottom:8px;' +
+            'z-index:2147483646;' +
+            'padding:8px 11px;' +
+            'background:#222D3B;' +
+            'color:white;' +
+            'border:1px solid #fff;' +
+            'border-radius:6px;' +
+            'font:bold 11px Georgia,serif;';
+
+        button.addEventListener('click', function() {
+
+            fchatDiagLog('LOG_EXPORTED');
+
+            var content = JSON.stringify(
+                fchatDiagLogs,
+                null,
+                2
+            );
+
+            var blob = new Blob(
+                [content],
+                {type:'application/json'}
+            );
+
+            var url = URL.createObjectURL(blob);
+            var link = document.createElement('a');
+
+            link.href = url;
+            link.download =
+                'fchat-diagnostics-' +
+                new Date().toISOString().replace(/[:.]/g, '-') +
+                '.json';
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(function() {
+                URL.revokeObjectURL(url);
+            }, 5000);
+        });
+
+        document.body.appendChild(button);
+    }
+
+    if (document.body) {
+        createFchatDiagnosticsButton();
+    } else {
+        document.addEventListener(
+            'DOMContentLoaded',
+            createFchatDiagnosticsButton,
+            {once:true}
+        );
+    }
+
+    // =====================================
     // FCHAT: ΑΥΤΟΜΑΤΟ NICKNAME
     // =====================================
 
@@ -267,7 +522,6 @@ kiwi.plugin('customise', function(kiwi, log) {
     var fchatNickChangeAttempts = 0;
     var fchatLastNickChange = 0;
 
-    // Χρόνος αναμονής για ταυτοποίηση NickServ: 50 δευτερόλεπτα
     var FCHAT_NICK_CHANGE_DELAY = 50000;
     var fchatNickChangeTimer = null;
 
@@ -310,6 +564,7 @@ kiwi.plugin('customise', function(kiwi, log) {
     var fchatAudioUnlocked = false;
 
     function unlockFchatAudio() {
+
         if (fchatAudioUnlocked) return;
 
         fchatAudioUnlocked = true;
@@ -322,6 +577,7 @@ kiwi.plugin('customise', function(kiwi, log) {
         var promise = audio.play();
 
         if (promise && promise.then) {
+
             promise.then(function() {
                 audio.pause();
                 audio.currentTime = 0;
@@ -330,7 +586,9 @@ kiwi.plugin('customise', function(kiwi, log) {
                 audio.muted = false;
                 console.warn('[FCHAT AUDIO UNLOCK]', error);
             });
+
         } else {
+
             audio.pause();
             audio.currentTime = 0;
             audio.muted = false;
@@ -351,12 +609,14 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     function playFchatSound(type) {
+
         if (!fchatSoundSettings[type]) return;
 
         var audio = fchatSounds[type];
         if (!audio) return;
 
         try {
+
             audio.pause();
             audio.currentTime = 0;
 
@@ -367,6 +627,7 @@ kiwi.plugin('customise', function(kiwi, log) {
                     console.warn('[FCHAT AUDIO]', type, error);
                 });
             }
+
         } catch (e) {
             console.warn('[FCHAT AUDIO]', type, e);
         }
@@ -377,6 +638,7 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     function isFchatChannel(channel) {
+
         channel = String(channel || '').toLowerCase();
 
         return channel === '#fchat' ||
@@ -388,7 +650,9 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     function getFchatOwnNick(network) {
+
         try {
+
             if (
                 network &&
                 network.ircClient &&
@@ -414,6 +678,7 @@ kiwi.plugin('customise', function(kiwi, log) {
             if (network && network.nick) {
                 return network.nick;
             }
+
         } catch (e) {
             console.warn('[FCHAT NICK]', e);
         }
@@ -460,6 +725,7 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
 
         try {
+
             network.ircClient.changeNick(newNick);
 
             console.log(
@@ -514,7 +780,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         if (sender !== 'nickserv') return;
 
-        // ΕΠΙΤΥΧΗΣ ΤΑΥΤΟΠΟΙΗΣΗ NICKSERV
         var identified =
             /You are now identified/i.test(message) ||
             /You have logged in using NickServ/i.test(message) ||
@@ -537,7 +802,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             return;
         }
 
-        // ΕΛΕΓΧΟΣ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICKNAME
         var registeredNick =
             /This nickname is registered/i.test(message) ||
             /nickname.*registered/i.test(message) ||
@@ -550,12 +814,10 @@ kiwi.plugin('customise', function(kiwi, log) {
             '[FCHAT] Registered nickname detected. Waiting for identification.'
         );
 
-        // ΑΠΟΦΥΓΗ ΠΟΛΛΑΠΛΩΝ ΧΡΟΝΟΜΕΤΡΩΝ
         if (fchatNickChangeTimer) {
             clearTimeout(fchatNickChangeTimer);
         }
 
-        // ΑΝΑΜΟΝΗ 50 ΔΕΥΤΕΡΟΛΕΠΤΩΝ
         fchatNickChangeTimer = setTimeout(function() {
 
             fchatNickChangeTimer = null;
@@ -608,6 +870,7 @@ kiwi.plugin('customise', function(kiwi, log) {
         if (!event || !isFchatChannel(event.channel)) return;
 
         var eventNick = String(event.nick || '').toLowerCase();
+
         var ownNick = String(
             getFchatOwnNick(network) || ''
         ).toLowerCase();
@@ -633,6 +896,7 @@ kiwi.plugin('customise', function(kiwi, log) {
         var channels = event.channels;
 
         if (Array.isArray(channels)) {
+
             var relevant = channels.some(isFchatChannel);
 
             if (!relevant) return;
@@ -681,6 +945,7 @@ kiwi.plugin('customise', function(kiwi, log) {
                 /Αυτό το nickname είναι ήδη κατοχυρωμένο/i.test(messageText)
             )
         ) {
+
             msg.message =
                 'Το nickname είναι κατοχυρωμένο. ' +
                 'Γίνεται αυτόματη αλλαγή σε νέο όνομα με fchat nickname.';
@@ -703,6 +968,7 @@ kiwi.plugin('customise', function(kiwi, log) {
             msg.type === 'mode' &&
             messageNick.toLowerCase() === 'services'
         ) {
+
             var automaticServiceModes =
                 /δίνει op σε ChanServ/i.test(messageText) ||
                 /όρισε -s σε #(?:fchat|female)\b/i.test(messageText) ||
@@ -1160,6 +1426,40 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         document.body.appendChild(radioAudio);
 
+        // =====================================
+        // DIAGNOSTICS: RADIO EVENTS
+        // =====================================
+
+        [
+            'play',
+            'playing',
+            'pause',
+            'waiting',
+            'stalled',
+            'suspend',
+            'ended',
+            'error',
+            'loadstart',
+            'canplay'
+        ].forEach(function(eventName) {
+
+            radioAudio.addEventListener(eventName, function() {
+
+                fchatDiagLog(
+                    'RADIO_' + eventName.toUpperCase(),
+                    {
+                        paused: radioAudio.paused,
+                        readyState: radioAudio.readyState,
+                        networkState: radioAudio.networkState,
+                        currentTime: radioAudio.currentTime,
+                        currentSource: radioAudio.currentSrc
+                    }
+                );
+
+            });
+
+        });
+
         // RADIO CONTROLS
 
         var controls = document.createElement('div');
@@ -1228,11 +1528,17 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         playButton.addEventListener('click', function() {
 
+            fchatDiagLog('RADIO_PLAY_BUTTON_CLICKED');
+
             var promise = radioAudio.play();
 
             if (promise && promise.catch) {
 
                 promise.catch(function(error) {
+
+                    fchatDiagLog('RADIO_PLAY_PROMISE_REJECTED', {
+                        error: String(error)
+                    });
 
                     console.warn('[CHRISTMAS RADIO PLAY]', error);
 
@@ -1244,6 +1550,8 @@ kiwi.plugin('customise', function(kiwi, log) {
         // STOP
 
         stopButton.addEventListener('click', function() {
+
+            fchatDiagLog('RADIO_STOP_BUTTON_CLICKED');
 
             radioAudio.pause();
 
@@ -1291,6 +1599,14 @@ kiwi.plugin('customise', function(kiwi, log) {
         radioAudio.addEventListener('error', function() {
 
             indicator.style.display = 'none';
+
+            fchatDiagLog('RADIO_ERROR_EVENT', {
+                errorCode: radioAudio.error
+                    ? radioAudio.error.code
+                    : null,
+                networkState: radioAudio.networkState,
+                readyState: radioAudio.readyState
+            });
 
             console.warn(
                 '[CHRISTMAS RADIO] Δεν ήταν δυνατή η αναπαραγωγή.'
