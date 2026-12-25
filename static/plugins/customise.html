@@ -303,27 +303,222 @@ kiwi.plugin('customise', function(kiwi, log) {
     };
 
     // =====================================
+    // FCHAT: ΜΟΝΙΜΟ ΑΘΟΡΥΒΟ PLAY
+    // ΠΡΑΓΜΑΤΙΚΟ WAV 1 ΔΕΥΤΕΡΟΛΕΠΤΟΥ
+    // ΨΗΦΙΑΚΗ ΣΙΩΠΗ - ΣΥΝΕΧΕΣ LOOP
+    // ΑΝΕΞΑΡΤΗΤΟ ΑΠΟ CHRISTMAS RADIO
+    // =====================================
+
+    var fchatSilentAudio = null;
+    var fchatSilentAudioStarted = false;
+    var fchatSilentAudioAttempting = false;
+    var fchatSilentAudioUrl = null;
+
+    function createFchatSilentWav() {
+
+        var sampleRate = 8000;
+        var duration = 1;
+        var dataSize = sampleRate * duration;
+        var buffer = new ArrayBuffer(44 + dataSize);
+        var view = new DataView(buffer);
+
+        function writeString(offset, value) {
+            for (var i = 0; i < value.length; i++) {
+                view.setUint8(offset + i, value.charCodeAt(i));
+            }
+        }
+
+        // RIFF HEADER
+        writeString(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeString(8, 'WAVE');
+
+        // FORMAT CHUNK
+        writeString(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate, true);
+        view.setUint16(32, 1, true);
+        view.setUint16(34, 8, true);
+
+        // DATA CHUNK
+        writeString(36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        // 8-BIT PCM DIGITAL SILENCE = 128
+        var samples = new Uint8Array(buffer, 44);
+
+        for (var i = 0; i < samples.length; i++) {
+            samples[i] = 128;
+        }
+
+        return new Blob([buffer], {
+            type: 'audio/wav'
+        });
+    }
+
+    function startFchatSilentPlay() {
+
+        if (
+            fchatSilentAudioStarted ||
+            fchatSilentAudioAttempting
+        ) {
+            return;
+        }
+
+        try {
+
+            if (!fchatSilentAudio) {
+
+                var silentWav = createFchatSilentWav();
+
+                fchatSilentAudioUrl =
+                    URL.createObjectURL(silentWav);
+
+                fchatSilentAudio = new Audio(
+                    fchatSilentAudioUrl
+                );
+
+                fchatSilentAudio.loop = true;
+                fchatSilentAudio.preload = 'auto';
+                fchatSilentAudio.volume = 1;
+                fchatSilentAudio.playsInline = true;
+
+                fchatSilentAudio.setAttribute(
+                    'playsinline',
+                    ''
+                );
+
+                fchatSilentAudio.addEventListener(
+                    'playing',
+                    function() {
+
+                        fchatSilentAudioStarted = true;
+                        fchatSilentAudioAttempting = false;
+
+                        console.log(
+                            '[FCHAT] Silent PLAY started successfully.'
+                        );
+
+                        document.removeEventListener(
+                            'pointerdown',
+                            unlockFchatAudio,
+                            true
+                        );
+
+                        document.removeEventListener(
+                            'keydown',
+                            unlockFchatAudio,
+                            true
+                        );
+                    }
+                );
+
+                fchatSilentAudio.addEventListener(
+                    'error',
+                    function(error) {
+
+                        fchatSilentAudioAttempting = false;
+
+                        console.warn(
+                            '[FCHAT SILENT PLAY ERROR]',
+                            error
+                        );
+                    }
+                );
+            }
+
+            fchatSilentAudioAttempting = true;
+
+            var promise = fchatSilentAudio.play();
+
+            if (promise && promise.then) {
+
+                promise.then(function() {
+
+                    fchatSilentAudioStarted = true;
+                    fchatSilentAudioAttempting = false;
+
+                    console.log(
+                        '[FCHAT] Silent WAV loop is active.'
+                    );
+
+                    document.removeEventListener(
+                        'pointerdown',
+                        unlockFchatAudio,
+                        true
+                    );
+
+                    document.removeEventListener(
+                        'keydown',
+                        unlockFchatAudio,
+                        true
+                    );
+
+                }).catch(function(error) {
+
+                    fchatSilentAudioAttempting = false;
+
+                    console.warn(
+                        '[FCHAT SILENT PLAY BLOCKED]',
+                        error
+                    );
+                });
+
+            } else {
+
+                fchatSilentAudioStarted = true;
+                fchatSilentAudioAttempting = false;
+            }
+
+        } catch (e) {
+
+            fchatSilentAudioAttempting = false;
+
+            console.warn(
+                '[FCHAT SILENT PLAY]',
+                e
+            );
+        }
+    }
+
+    // =====================================
     // FCHAT: ΞΕΚΛΕΙΔΩΜΑ ΗΧΟΥ
+    // ΠΡΩΤΗ ΕΝΕΡΓΕΙΑ ΧΡΗΣΤΗ
     // =====================================
 
     var fchatAudioUnlocked = false;
 
     function unlockFchatAudio() {
-        if (fchatAudioUnlocked) return;
 
-        fchatAudioUnlocked = true;
+        if (!fchatAudioUnlocked) {
 
-        console.log('[FCHAT] Audio unlocked.');
+            fchatAudioUnlocked = true;
+
+            console.log('[FCHAT] Audio unlocked.');
+        }
+
+        startFchatSilentPlay();
     }
 
-    document.addEventListener('pointerdown', unlockFchatAudio, {
-        once:true,
-        passive:true
-    });
+    document.addEventListener(
+        'pointerdown',
+        unlockFchatAudio,
+        {
+            capture:true,
+            passive:true
+        }
+    );
 
-    document.addEventListener('keydown', unlockFchatAudio, {
-        once:true
-    });
+    document.addEventListener(
+        'keydown',
+        unlockFchatAudio,
+        {
+            capture:true
+        }
+    );
 
     // =====================================
     // FCHAT: ΑΝΑΠΑΡΑΓΩΓΗ ΗΧΟΥ - ON DEMAND
