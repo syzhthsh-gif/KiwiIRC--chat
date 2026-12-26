@@ -2,7 +2,7 @@
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body, body * {
-    font-weight: 700 !important;
+    font-weight:700 !important;
 }
 
 /* FCHAT: IRC ΧΡΩΜΑΤΑ ΣΤΟ TOPIC */
@@ -40,6 +40,7 @@ body, body * {
 .kiwi-header-topic .irc-bg-colour-grey { background-color:#7F7F7F!important; }
 .kiwi-header-topic .irc-bg-colour-light-grey { background-color:#D2D2D2!important; }
 
+/* FCHAT LOADING */
 #fchat-loading {
     position:fixed;
     inset:0;
@@ -66,17 +67,6 @@ body, body * {
 
 @keyframes fchat-spin {
     to { transform:rotate(360deg); }
-}
-
-#fchat-retry {
-    display:none !important;
-    border:none;
-    background:#ff0000;
-    color:white;
-    padding:10px 24px;
-    font-family:Georgia,serif;
-    font-size:16px;
-    cursor:pointer;
 }
 
 /* Απόκρυψη στοιχείων αριστερής στήλης */
@@ -268,7 +258,6 @@ kiwi.plugin('customise', function(kiwi, log) {
     var fchatNickChangeAttempts = 0;
     var fchatLastNickChange = 0;
 
-    // Χρόνος αναμονής για ταυτοποίηση NickServ: 50 δευτερόλεπτα
     var FCHAT_NICK_CHANGE_DELAY = 50000;
     var fchatNickChangeTimer = null;
 
@@ -515,7 +504,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         if (sender !== 'nickserv') return;
 
-        // ΕΠΙΤΥΧΗΣ ΤΑΥΤΟΠΟΙΗΣΗ NICKSERV
         var identified =
             /You are now identified/i.test(message) ||
             /You have logged in using NickServ/i.test(message) ||
@@ -538,7 +526,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             return;
         }
 
-        // ΕΛΕΓΧΟΣ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICKNAME
         var registeredNick =
             /This nickname is registered/i.test(message) ||
             /nickname.*registered/i.test(message) ||
@@ -551,12 +538,10 @@ kiwi.plugin('customise', function(kiwi, log) {
             '[FCHAT] Registered nickname detected. Waiting for identification.'
         );
 
-        // ΑΠΟΦΥΓΗ ΠΟΛΛΑΠΛΩΝ ΧΡΟΝΟΜΕΤΡΩΝ
         if (fchatNickChangeTimer) {
             clearTimeout(fchatNickChangeTimer);
         }
 
-        // ΑΝΑΜΟΝΗ 50 ΔΕΥΤΕΡΟΛΕΠΤΩΝ
         fchatNickChangeTimer = setTimeout(function() {
 
             fchatNickChangeTimer = null;
@@ -995,7 +980,8 @@ kiwi.plugin('customise', function(kiwi, log) {
     }
 
     // =====================================
-    // ΟΘΟΝΗ ΦΟΡΤΩΣΗΣ
+    // FCHAT: ΟΘΟΝΗ ΦΟΡΤΩΣΗΣ
+    // ΧΩΡΙΣ RELOAD ΚΑΙ ΧΩΡΙΣ ΚΟΥΜΠΙ
     // =====================================
 
     var overlay = document.createElement('div');
@@ -1003,57 +989,15 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     overlay.innerHTML =
         '<div class="fchat-spinner" id="fchat-spinner"></div>' +
-        '<div id="fchat-message">Σύνδεση στο fchat…</div>' +
-        '<button id="fchat-retry" type="button">Ξαναπροσπάθησε</button>';
+        '<div id="fchat-message">Σύνδεση στο fchat…</div>';
 
     (document.body || document.documentElement).appendChild(overlay);
 
     var connected = false;
-    var finished = false;
-
-    // ΜΙΑ ΑΥΤΟΜΑΤΗ ΕΠΑΝΑΠΡΟΣΠΑΘΕΙΑ ΜΕΤΑ ΑΠΟ 1 ΔΕΥΤΕΡΟΛΕΠΤΟ
-    // Αν αποτύχει και η δεύτερη προσπάθεια, εμφανίζεται το κουμπί.
-    var FCHAT_AUTO_RETRY_KEY = 'fchat_auto_retry_done';
-    var fchatAutoRetryAlreadyUsed = false;
-
-    try {
-        fchatAutoRetryAlreadyUsed =
-            sessionStorage.getItem(FCHAT_AUTO_RETRY_KEY) === '1';
-    } catch (e) {
-        console.warn('[FCHAT] Δεν είναι διαθέσιμο το sessionStorage:', e);
-    }
-
-    function showFailure() {
-
-        if (connected || finished) return;
-
-        finished = true;
-
-        var spinner = document.getElementById('fchat-spinner');
-        var message = document.getElementById('fchat-message');
-        var retry = document.getElementById('fchat-retry');
-
-        if (spinner) {
-            spinner.style.display = 'none';
-        }
-
-        if (message) {
-            message.textContent = 'Δεν ήταν δυνατή η σύνδεση.';
-        }
-
-        if (retry) {
-            retry.style.display = 'block';
-        }
-    }
 
     kiwi.once('irc.raw.001', function() {
 
         connected = true;
-
-        // Η σύνδεση πέτυχε: καθαρίζουμε το σημάδι της αυτόματης επανάληψης.
-        try {
-            sessionStorage.removeItem(FCHAT_AUTO_RETRY_KEY);
-        } catch (e) {}
 
         setTimeout(function() {
 
@@ -1063,38 +1007,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         }, 1000);
     });
-
-    document.getElementById('fchat-retry')
-        .addEventListener('click', function() {
-            window.location.reload();
-        });
-
-    // Πρώτη προσπάθεια: αυτόματη ανανέωση μετά από 1 δευτερόλεπτο.
-    // Δεύτερη προσπάθεια: περιμένουμε 10 δευτερόλεπτα και μετά
-    // εμφανίζουμε το χειροκίνητο κουμπί, χωρίς ατέρμονο reload.
-    setTimeout(function() {
-
-        if (connected) return;
-
-        if (!fchatAutoRetryAlreadyUsed) {
-
-            try {
-                sessionStorage.setItem(FCHAT_AUTO_RETRY_KEY, '1');
-            } catch (e) {
-                console.warn('[FCHAT] Δεν αποθηκεύτηκε η αυτόματη επανάληψη:', e);
-                showFailure();
-                return;
-            }
-
-            console.warn('[FCHAT] Η πρώτη σύνδεση δεν ολοκληρώθηκε. Αυτόματη επανάληψη.');
-            window.location.reload();
-            return;
-        }
-
-        showFailure();
-
-    }, fchatAutoRetryAlreadyUsed ? 10000 : 1000);
-
 
     // =====================================
     // FCHAT: ΚΑΜΕΡΑ ΜΟΝΟ ΣΤΟ #FEMALE
