@@ -1010,6 +1010,18 @@ kiwi.plugin('customise', function(kiwi, log) {
     var connected = false;
     var finished = false;
 
+    // ΜΙΑ ΑΥΤΟΜΑΤΗ ΕΠΑΝΑΠΡΟΣΠΑΘΕΙΑ ΜΕΤΑ ΑΠΟ 1 ΔΕΥΤΕΡΟΛΕΠΤΟ
+    // Αν αποτύχει και η δεύτερη προσπάθεια, εμφανίζεται το κουμπί.
+    var FCHAT_AUTO_RETRY_KEY = 'fchat_auto_retry_done';
+    var fchatAutoRetryAlreadyUsed = false;
+
+    try {
+        fchatAutoRetryAlreadyUsed =
+            sessionStorage.getItem(FCHAT_AUTO_RETRY_KEY) === '1';
+    } catch (e) {
+        console.warn('[FCHAT] Δεν είναι διαθέσιμο το sessionStorage:', e);
+    }
+
     function showFailure() {
 
         if (connected || finished) return;
@@ -1037,6 +1049,11 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         connected = true;
 
+        // Η σύνδεση πέτυχε: καθαρίζουμε το σημάδι της αυτόματης επανάληψης.
+        try {
+            sessionStorage.removeItem(FCHAT_AUTO_RETRY_KEY);
+        } catch (e) {}
+
         setTimeout(function() {
 
             if (overlay.parentNode) {
@@ -1051,13 +1068,32 @@ kiwi.plugin('customise', function(kiwi, log) {
             window.location.reload();
         });
 
+    // Πρώτη προσπάθεια: αυτόματη ανανέωση μετά από 1 δευτερόλεπτο.
+    // Δεύτερη προσπάθεια: περιμένουμε 10 δευτερόλεπτα και μετά
+    // εμφανίζουμε το χειροκίνητο κουμπί, χωρίς ατέρμονο reload.
     setTimeout(function() {
 
-        if (!connected) {
-            showFailure();
+        if (connected) return;
+
+        if (!fchatAutoRetryAlreadyUsed) {
+
+            try {
+                sessionStorage.setItem(FCHAT_AUTO_RETRY_KEY, '1');
+            } catch (e) {
+                console.warn('[FCHAT] Δεν αποθηκεύτηκε η αυτόματη επανάληψη:', e);
+                showFailure();
+                return;
+            }
+
+            console.warn('[FCHAT] Η πρώτη σύνδεση δεν ολοκληρώθηκε. Αυτόματη επανάληψη.');
+            window.location.reload();
+            return;
         }
 
-    }, 10000);
+        showFailure();
+
+    }, fchatAutoRetryAlreadyUsed ? 10000 : 1000);
+
 
     // =====================================
     // FCHAT: ΚΑΜΕΡΑ ΜΟΝΟ ΣΤΟ #FEMALE
