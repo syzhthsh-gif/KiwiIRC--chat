@@ -1033,9 +1033,33 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     }
 
-    kiwi.once('irc.raw.001', function() {
+    // =====================================
+    // FCHAT: ΑΜΕΣΟΣ ΕΛΕΓΧΟΣ NICK ΣΤΟ IRC 001
+    // =====================================
+
+    kiwi.once('irc.raw.001', function(command, event, network) {
 
         connected = true;
+
+        var actualNick = String(
+            getFchatOwnNick(network) || ''
+        );
+
+        console.log(
+            '[FCHAT] IRC 001 received. Current nickname:',
+            actualNick
+        );
+
+        // Αν ο server μας έχει συνδέσει ως guest,
+        // ζητάμε αλλαγή αμέσως μόλις επιβεβαιωθεί η σύνδεση.
+        if (/^guest$/i.test(actualNick)) {
+
+            console.log(
+                '[FCHAT] Guest nickname detected at IRC 001. Starting automatic change.'
+            );
+
+            changeToNewFchatNick(network);
+        }
 
         setTimeout(function() {
 
