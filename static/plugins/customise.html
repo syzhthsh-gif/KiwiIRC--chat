@@ -1,3 +1,4 @@
+
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body, body * {
@@ -979,9 +980,8 @@ kiwi.plugin('customise', function(kiwi, log) {
     }
 
     // =====================================
-    // FCHAT: ΑΥΤΟΜΑΤΗ ΕΠΑΝΑΠΡΟΣΠΑΘΕΙΑ
-    // ΜΕΤΑ ΑΠΟ 3 ΔΕΥΤΕΡΟΛΕΠΤΑ
-    // ΧΩΡΙΣ ΚΟΥΜΠΙ
+    // FCHAT: LOADING ΜΕΧΡΙ ΤΗΝ ΕΠΙΒΕΒΑΙΩΣΗ ΣΥΝΔΕΣΗΣ
+    // ΧΩΡΙΣ ΑΥΤΟΜΑΤΟ RELOAD
     // =====================================
 
     var overlay = document.createElement('div');
@@ -993,21 +993,7 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     (document.body || document.documentElement).appendChild(overlay);
 
-    var connected = false;
-    var retryKey = 'fchat_auto_retry_time';
-    var lastRetry = 0;
-
-    try {
-        lastRetry = Number(sessionStorage.getItem(retryKey)) || 0;
-    } catch (e) {}
-
     kiwi.once('irc.raw.001', function() {
-
-        connected = true;
-
-        try {
-            sessionStorage.removeItem(retryKey);
-        } catch (e) {}
 
         setTimeout(function() {
             if (overlay.parentNode) {
@@ -1015,21 +1001,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             }
         }, 1000);
     });
-
-    if (!lastRetry || Date.now() - lastRetry > 60000) {
-
-        setTimeout(function() {
-
-            if (connected) return;
-
-            try {
-                sessionStorage.setItem(retryKey, String(Date.now()));
-            } catch (e) {}
-
-            window.location.reload();
-
-        }, 0);
-    }
 
     // =====================================
     // FCHAT: ΚΑΜΕΡΑ ΜΟΝΟ ΣΤΟ #FEMALE
