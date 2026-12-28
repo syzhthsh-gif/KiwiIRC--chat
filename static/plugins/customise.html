@@ -1,3 +1,4 @@
+
 <style>
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body, body * {
@@ -269,7 +270,7 @@ kiwi.plugin('customise', function(kiwi, log) {
     var fchatNickChangeAttempts = 0;
     var fchatLastNickChange = 0;
 
-    // Χρόνος αναμονής για ταυτοποίηση NickServ: 50 δευτερόλεπτα
+    // Χρόνος αναμονής για ταυτοποίηση NickServ: 27 δευτερόλεπτα
     var FCHAT_NICK_CHANGE_DELAY = 27000;
     var fchatNickChangeTimer = null;
 
@@ -498,7 +499,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     // =====================================
     // FCHAT: ΕΛΕΓΧΟΣ NICK SERV
-    // ΑΝΑΜΟΝΗ 50 ΔΕΥΤΕΡΟΛΕΠΤΩΝ
     // =====================================
 
     kiwi.on('irc.notice', function(event, network) {
@@ -516,7 +516,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         if (sender !== 'nickserv') return;
 
-        // ΕΠΙΤΥΧΗΣ ΤΑΥΤΟΠΟΙΗΣΗ NICKSERV
         var identified =
             /You are now identified/i.test(message) ||
             /You have logged in using NickServ/i.test(message) ||
@@ -539,7 +538,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             return;
         }
 
-        // ΕΛΕΓΧΟΣ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICKNAME
         var registeredNick =
             /This nickname is registered/i.test(message) ||
             /nickname.*registered/i.test(message) ||
@@ -552,12 +550,10 @@ kiwi.plugin('customise', function(kiwi, log) {
             '[FCHAT] Registered nickname detected. Waiting for identification.'
         );
 
-        // ΑΠΟΦΥΓΗ ΠΟΛΛΑΠΛΩΝ ΧΡΟΝΟΜΕΤΡΩΝ
         if (fchatNickChangeTimer) {
             clearTimeout(fchatNickChangeTimer);
         }
 
-        // ΑΝΑΜΟΝΗ 50 ΔΕΥΤΕΡΟΛΕΠΤΩΝ
         fchatNickChangeTimer = setTimeout(function() {
 
             fchatNickChangeTimer = null;
@@ -996,7 +992,7 @@ kiwi.plugin('customise', function(kiwi, log) {
     }
 
     // =====================================
-    // ΟΘΟΝΗ ΦΟΡΤΩΣΗΣ
+    // ΟΘΟΝΗ ΦΟΡΤΩΣΗΣ - ΑΥΤΟΜΑΤΗ ΕΠΑΝΑΣΥΝΔΕΣΗ
     // =====================================
 
     var overlay = document.createElement('div');
@@ -1005,12 +1001,38 @@ kiwi.plugin('customise', function(kiwi, log) {
     overlay.innerHTML =
         '<div class="fchat-spinner" id="fchat-spinner"></div>' +
         '<div id="fchat-message">Σύνδεση στο fchat…</div>' +
-        '<button id="fchat-retry" type="button">Ξαναπροσπάθησε</button>';
+        '<button id="fchat-retry" type="button">Σύνδεση ξανά</button>';
 
     (document.body || document.documentElement).appendChild(overlay);
 
     var connected = false;
     var finished = false;
+    var reconnecting = false;
+
+    var FCHAT_MAX_AUTO_RETRIES = 2;
+    var FCHAT_CONNECTION_TIMEOUT = 20000;
+    var FCHAT_RECONNECT_DELAY = 2000;
+    var FCHAT_RETRY_KEY = 'fchat_auto_retry_count';
+
+    function getRetryCount() {
+        try {
+            return parseInt(
+                sessionStorage.getItem(FCHAT_RETRY_KEY) || '0',
+                10
+            ) || 0;
+        } catch (e) {
+            return FCHAT_MAX_AUTO_RETRIES;
+        }
+    }
+
+    function setRetryCount(count) {
+        try {
+            sessionStorage.setItem(FCHAT_RETRY_KEY, String(count));
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
 
     function showFailure() {
 
@@ -1035,13 +1057,65 @@ kiwi.plugin('customise', function(kiwi, log) {
         }
     }
 
+    function automaticReconnect() {
+
+        if (connected || finished || reconnecting) return;
+
+        var attempts = getRetryCount();
+
+        if (attempts >= FCHAT_MAX_AUTO_RETRIES) {
+            showFailure();
+            return;
+        }
+
+        reconnecting = true;
+
+        var message = document.getElementById('fchat-message');
+        var retry = document.getElementById('fchat-retry');
+
+        if (message) {
+            message.textContent = 'Περίμενε, σε ξανασυνδέω…';
+        }
+
+        if (retry) {
+            retry.style.display = 'none';
+        }
+
+        var nextAttempt = attempts + 1;
+
+        if (!setRetryCount(nextAttempt)) {
+            showFailure();
+            return;
+        }
+
+        console.log(
+            '[FCHAT] Automatic reconnection:',
+            nextAttempt,
+            '/',
+            FCHAT_MAX_AUTO_RETRIES
+        );
+
+        setTimeout(function() {
+
+            if (connected) return;
+
+            window.location.reload();
+
+        }, FCHAT_RECONNECT_DELAY);
+    }
+
     // =====================================
-    // FCHAT: ΑΜΕΣΟΣ ΕΛΕΓΧΟΣ NICK ΣΤΟ IRC 001
+    // FCHAT: IRC 001 - ΕΠΙΤΥΧΗΣ ΣΥΝΔΕΣΗ
     // =====================================
 
     kiwi.once('irc.raw.001', function(command, event, network) {
 
         connected = true;
+        finished = true;
+
+        try {
+            sessionStorage.removeItem(FCHAT_RETRY_KEY);
+        } catch (e) {}
 
         var actualNick = String(
             getFchatOwnNick(network) || ''
@@ -1052,12 +1126,10 @@ kiwi.plugin('customise', function(kiwi, log) {
             actualNick
         );
 
-        // Αν ο server μας έχει συνδέσει ως guest,
-        // ζητάμε αλλαγή αμέσως μόλις επιβεβαιωθεί η σύνδεση.
         if (/^guest$/i.test(actualNick)) {
 
             console.log(
-                '[FCHAT] Guest nickname detected at IRC 001. Starting automatic change.'
+                '[FCHAT] Guest nickname detected at IRC 001.'
             );
 
             changeToNewFchatNick(network);
@@ -1072,19 +1144,31 @@ kiwi.plugin('customise', function(kiwi, log) {
         }, 1000);
     });
 
+    // =====================================
+    // FCHAT: ΧΕΙΡΟΚΙΝΗΤΗ ΕΠΑΝΑΣΥΝΔΕΣΗ
+    // =====================================
+
     document.getElementById('fchat-retry')
         .addEventListener('click', function() {
+
+            try {
+                sessionStorage.removeItem(FCHAT_RETRY_KEY);
+            } catch (e) {}
+
             window.location.reload();
         });
 
-    // ΠΡΩΤΗ ΣΥΝΔΕΣΗ: 20 ΔΕΥΤΕΡΟΛΕΠΤΑ
+    // =====================================
+    // FCHAT: ΠΡΩΤΗ ΠΡΟΣΠΑΘΕΙΑ
+    // =====================================
+
     setTimeout(function() {
 
         if (!connected) {
-            showFailure();
+            automaticReconnect();
         }
 
-    }, 20000);
+    }, FCHAT_CONNECTION_TIMEOUT);
 
     // =====================================
     // FCHAT: ΚΑΜΕΡΑ ΜΟΝΟ ΣΤΟ #FEMALE
