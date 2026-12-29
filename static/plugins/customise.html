@@ -1,5 +1,7 @@
-
 <style>
+/* FCHAT: ΣΚΟΥΡΟ ΦΟΝΤΟ ΠΡΙΝ ΕΜΦΑΝΙΣΤΕΙ ΤΟ OVERLAY */
+html { background-color:#222D3B; }
+
 /* ΟΛΑ ΤΑ ΓΡΑΜΜΑΤΑ BOLD */
 body, body * {
     font-weight: 700 !important;
@@ -994,14 +996,12 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
     // ΟΘΟΝΗ ΦΟΡΤΩΣΗΣ - ΑΥΤΟΜΑΤΗ ΕΠΑΝΑΣΥΝΔΕΣΗ
     // =====================================
-
     var overlay = document.createElement('div');
     overlay.id = 'fchat-loading';
 
     overlay.innerHTML =
         '<div class="fchat-spinner" id="fchat-spinner"></div>' +
-        '<div id="fchat-message">Σύνδεση στο fchat…</div>' +
-        '<button id="fchat-retry" type="button">Σύνδεση ξανά</button>';
+        '<div id="fchat-message">Σύνδεση στο fchat…</div>';
 
     (document.body || document.documentElement).appendChild(overlay);
 
@@ -1010,9 +1010,14 @@ kiwi.plugin('customise', function(kiwi, log) {
     var reconnecting = false;
 
     var FCHAT_MAX_AUTO_RETRIES = 2;
-    var FCHAT_CONNECTION_TIMEOUT = 20000;
-    var FCHAT_RECONNECT_DELAY = 2000;
+    var FCHAT_CONNECTION_TIMEOUT = 15000;
+    var FCHAT_RECONNECT_DELAY = 1000;
     var FCHAT_RETRY_KEY = 'fchat_auto_retry_count';
+    console.log('[FCHAT] Connection watchdog:', {
+        timeoutMs: FCHAT_CONNECTION_TIMEOUT,
+        reconnectDelayMs: FCHAT_RECONNECT_DELAY,
+        maxAutomaticReloads: FCHAT_MAX_AUTO_RETRIES
+    });
 
     function getRetryCount() {
         try {
@@ -1042,8 +1047,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         var spinner = document.getElementById('fchat-spinner');
         var message = document.getElementById('fchat-message');
-        var retry = document.getElementById('fchat-retry');
-
         if (spinner) {
             spinner.style.display = 'none';
         }
@@ -1052,9 +1055,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             message.textContent = 'Δεν ήταν δυνατή η σύνδεση.';
         }
 
-        if (retry) {
-            retry.style.display = 'block';
-        }
     }
 
     function automaticReconnect() {
@@ -1071,14 +1071,9 @@ kiwi.plugin('customise', function(kiwi, log) {
         reconnecting = true;
 
         var message = document.getElementById('fchat-message');
-        var retry = document.getElementById('fchat-retry');
 
         if (message) {
             message.textContent = 'Περίμενε, σε ξανασυνδέω…';
-        }
-
-        if (retry) {
-            retry.style.display = 'none';
         }
 
         var nextAttempt = attempts + 1;
@@ -1143,20 +1138,6 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         }, 1000);
     });
-
-    // =====================================
-    // FCHAT: ΧΕΙΡΟΚΙΝΗΤΗ ΕΠΑΝΑΣΥΝΔΕΣΗ
-    // =====================================
-
-    document.getElementById('fchat-retry')
-        .addEventListener('click', function() {
-
-            try {
-                sessionStorage.removeItem(FCHAT_RETRY_KEY);
-            } catch (e) {}
-
-            window.location.reload();
-        });
 
     // =====================================
     // FCHAT: ΠΡΩΤΗ ΠΡΟΣΠΑΘΕΙΑ
