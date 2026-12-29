@@ -1080,108 +1080,109 @@ if (document.body) {
     // ΟΘΟΝΗ ΦΟΡΤΩΣΗΣ - ΑΥΤΟΜΑΤΗ ΕΠΑΝΑΣΥΝΔΕΣΗ
     // =====================================
     var overlay = document.createElement('div');
-    overlay.id = 'fchat-loading';
+overlay.id = 'fchat-loading';
 
-    overlay.innerHTML =
-        '<div class="fchat-spinner" id="fchat-spinner"></div>' +
-        '<div id="fchat-message">Σύνδεση ...</div>';
+overlay.innerHTML =
+    '<div class="fchat-spinner" id="fchat-spinner"></div>' +
+    '<div id="fchat-message">Σύνδεση ...</div>';
 
-    (document.body || document.documentElement).appendChild(overlay);
+(document.body || document.documentElement).appendChild(overlay);
 
-    var connected = false;
-    var finished = false;
-    var reconnecting = false;
+var connected = false;
+var finished = false;
+var reconnecting = false;
 
-    var FCHAT_MAX_AUTO_RETRIES = 2;
-    var FCHAT_CONNECTION_TIMEOUT = 20000;
-    var FCHAT_RECONNECT_DELAY = 2000;
-    var FCHAT_RETRY_KEY = 'fchat_auto_retry_count';
-    console.log('[FCHAT] Connection watchdog:', {
-        timeoutMs: FCHAT_CONNECTION_TIMEOUT,
-        reconnectDelayMs: FCHAT_RECONNECT_DELAY,
-        maxAutomaticReloads: FCHAT_MAX_AUTO_RETRIES
-    });
+var FCHAT_MAX_AUTO_RETRIES = 2;
+var FCHAT_CONNECTION_TIMEOUT = 20000;
+var FCHAT_RECONNECT_DELAY = 2000;
+var FCHAT_RETRY_KEY = 'fchat_auto_retry_count';
 
-    function getRetryCount() {
-        try {
-            return parseInt(
-                sessionStorage.getItem(FCHAT_RETRY_KEY) || '0',
-                10
-            ) || 0;
-        } catch (e) {
-            return FCHAT_MAX_AUTO_RETRIES;
-        }
+console.log('[FCHAT] Connection watchdog:', {
+    timeoutMs: FCHAT_CONNECTION_TIMEOUT,
+    reconnectDelayMs: FCHAT_RECONNECT_DELAY,
+    maxAutomaticReloads: FCHAT_MAX_AUTO_RETRIES
+});
+
+function getRetryCount() {
+    try {
+        return parseInt(
+            sessionStorage.getItem(FCHAT_RETRY_KEY) || '0',
+            10
+        ) || 0;
+    } catch (e) {
+        return FCHAT_MAX_AUTO_RETRIES;
+    }
+}
+
+function setRetryCount(count) {
+    try {
+        sessionStorage.setItem(FCHAT_RETRY_KEY, String(count));
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+function showFailure() {
+    if (connected || finished) return;
+
+    finished = true;
+
+    var spinner = document.getElementById('fchat-spinner');
+    var message = document.getElementById('fchat-message');
+
+    if (spinner) {
+        spinner.style.display = 'none';
     }
 
-    function setRetryCount(count) {
-        try {
-            sessionStorage.setItem(FCHAT_RETRY_KEY, String(count));
-            return true;
-        } catch (e) {
-            return false;
-        }
+    if (message) {
+        message.textContent = 'Δεν ήταν δυνατή η σύνδεση.';
+    }
+}
+
+function automaticReconnect() {
+    if (connected || finished || reconnecting) return;
+
+    var attempts = getRetryCount();
+
+    if (attempts >= FCHAT_MAX_AUTO_RETRIES) {
+        showFailure();
+        return;
     }
 
-    function showFailure() {
+    reconnecting = true;
 
-        if (connected || finished) return;
+    var message = document.getElementById('fchat-message');
 
-        finished = true;
-
-        var spinner = document.getElementById('fchat-spinner');
-        var message = document.getElementById('fchat-message');
-        if (spinner) {
-            spinner.style.display = 'none';
-        }
-
-        if (message) {
-            message.textContent = 'Δεν ήταν δυνατή η σύνδεση.';
-        }
-
+    if (message) {
+        message.textContent = 'Περίμενε, σε ξανασυνδέω…';
     }
 
-    function automaticReconnect() {
+    var nextAttempt = attempts + 1;
 
-        if (connected || finished || reconnecting) return;
-
-        var attempts = getRetryCount();
-
-        if (attempts >= FCHAT_MAX_AUTO_RETRIES) {
-            showFailure();
-            return;
-        }
-
-        reconnecting = true;
-
-        var message = document.getElementById('fchat-message');
-
-        if (message) {
-            message.textContent = 'Περίμενε, σε ξανασυνδέω…';
-        }
-
-        var nextAttempt = attempts + 1;
-
-        if (!setRetryCount(nextAttempt)) {
-            showFailure();
-            return;
-        }
-
-        console.log(
-            '[FCHAT] Automatic reconnection:',
-            nextAttempt,
-            '/',
-            FCHAT_MAX_AUTO_RETRIES
-        );
-
-        setTimeout(function() {
-
-            if (connected) return;
-
-            window.location.reload();
-
-        }, FCHAT_RECONNECT_DELAY);
+    if (!setRetryCount(nextAttempt)) {
+        showFailure();
+        return;
     }
 
+    console.log(
+        '[FCHAT] Automatic reconnection:',
+        nextAttempt,
+        '/',
+        FCHAT_MAX_AUTO_RETRIES
+    );
+
+    setTimeout(function() {
+        if (connected) return;
+
+        // Σκούρο φόντο πριν από την ανανέωση
+        document.documentElement.style.backgroundColor = '#222D3B';
+        document.body.style.backgroundColor = '#222D3B';
+
+        window.location.reload();
+
+    }, FCHAT_RECONNECT_DELAY);
+}
     // =====================================
     // FCHAT: IRC 001 - ΕΠΙΤΥΧΗΣ ΣΥΝΔΕΣΗ
     // =====================================
