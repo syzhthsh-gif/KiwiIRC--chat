@@ -1093,8 +1093,8 @@ if (document.body) {
     var reconnecting = false;
 
     var FCHAT_MAX_AUTO_RETRIES = 2;
-    var FCHAT_CONNECTION_TIMEOUT = 15000;
-    var FCHAT_RECONNECT_DELAY = 1000;
+    var FCHAT_CONNECTION_TIMEOUT = 20000;
+    var FCHAT_RECONNECT_DELAY = 2000;
     var FCHAT_RETRY_KEY = 'fchat_auto_retry_count';
     console.log('[FCHAT] Connection watchdog:', {
         timeoutMs: FCHAT_CONNECTION_TIMEOUT,
