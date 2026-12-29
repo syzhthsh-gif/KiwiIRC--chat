@@ -393,38 +393,31 @@ kiwi.plugin('customise', function(kiwi, log) {
     // =====================================
 
     function getFchatOwnNick(network) {
-        try {
-            if (
-                network &&
-                network.ircClient &&
-                network.ircClient.user &&
-                network.ircClient.user.nick
-            ) {
-                return network.ircClient.user.nick;
-            }
+    try {
+        if (network && network.ircClient && network.ircClient.user) {
+            var ircNick = network.ircClient.user.nick;
+            if (ircNick) return ircNick;
+        }
 
-            if (
-                network &&
-                network.connection &&
-                network.connection.user &&
-                network.connection.user.nick
-            ) {
+        if (network && network.connection) {
+            if (network.connection.user && network.connection.user.nick) {
                 return network.connection.user.nick;
             }
 
-            if (network && network.connection && network.connection.nick) {
+            if (network.connection.nick) {
                 return network.connection.nick;
             }
-
-            if (network && network.nick) {
-                return network.nick;
-            }
-        } catch (e) {
-            console.warn('[FCHAT NICK]', e);
         }
 
-        return fchatCurrentNick || nick || '';
+        if (network && network.nick) {
+            return network.nick;
+        }
+    } catch (e) {
+        console.warn('[FCHAT NICK]', e);
     }
+
+    return fchatCurrentNick || nick || '';
+}
 
     // =====================================
     // FCHAT: ΑΥΤΟΜΑΤΗ ΑΛΛΑΓΗ NICKNAME
@@ -605,19 +598,31 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     kiwi.on('irc.join', function(event, network) {
 
-        if (!event || !isFchatChannel(event.channel)) return;
+    if (!event || !isFchatChannel(event.channel)) return;
 
-        var eventNick = String(event.nick || '').toLowerCase();
-        var ownNick = String(
-            getFchatOwnNick(network) || ''
-        ).toLowerCase();
+    var eventNick = String(event.nick || '').trim().toLowerCase();
 
-        if (eventNick && ownNick && eventNick === ownNick) {
-            return;
-        }
+    if (!eventNick) return;
 
-        playFchatSound('join');
+    var possibleOwnNicks = [
+        fchatCurrentNick,
+        nick,
+        getFchatOwnNick(network)
+    ];
+
+    var isOwnJoin = possibleOwnNicks.some(function(ownNick) {
+        return ownNick &&
+            String(ownNick).trim().toLowerCase() === eventNick;
     });
+
+    if (isOwnJoin) {
+        console.log('[FCHAT] Own JOIN ignored:', eventNick);
+        return;
+    }
+
+    console.log('[FCHAT] Other user JOIN:', eventNick);
+    playFchatSound('join');
+});
 
     kiwi.on('irc.part', function(event, network) {
 
