@@ -718,11 +718,6 @@ kiwi.on('irc.privmsg', function(event, network) {
     }
 });
 
-    // =====================================
-    // FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
-    // ΚΑΙ ΠΡΟΕΙΔΟΠΟΙΗΣΗ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICK
-    // =====================================
-
 // =====================================
 // FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
 // ΚΑΙ ΠΡΟΕΙΔΟΠΟΙΗΣΗ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICK
@@ -1089,7 +1084,7 @@ if (document.body) {
 
     overlay.innerHTML =
         '<div class="fchat-spinner" id="fchat-spinner"></div>' +
-        '<div id="fchat-message">Σύνδεση στο fchat…</div>';
+        '<div id="fchat-message">Σύνδεση ...</div>';
 
     (document.body || document.documentElement).appendChild(overlay);
 
