@@ -496,107 +496,141 @@ kiwi.plugin('customise', function(kiwi, log) {
     // FCHAT: ΕΛΕΓΧΟΣ NICK SERV
     // =====================================
 
-    kiwi.on('irc.notice', function(event, network) {
+kiwi.on('irc.notice', function(event, network) {
 
-        if (!event) return;
+    if (!event) return;
 
-        var sender = String(event.nick || '').toLowerCase();
+    var sender = String(
+        event.nick || event.from || ''
+    ).trim().toLowerCase();
 
-        var message = String(
-            event.message ||
-            event.trailing ||
-            event.text ||
-            ''
-        );
+    var message = String(
+        event.message ||
+        event.trailing ||
+        event.text ||
+        ''
+    ).trim();
 
-        if (sender !== 'nickserv') return;
+    if (sender !== 'nickserv') return;
 
-        var identified =
-            /You are now identified/i.test(message) ||
-            /You have logged in using NickServ/i.test(message) ||
-            /You are now logged in/i.test(message) ||
-            /You have successfully identified/i.test(message) ||
-            /Έχετε συνδεθεί ως/i.test(message) ||
-            /Έχετε ταυτοποιηθεί/i.test(message);
+    if (!message) return;
 
-        if (identified) {
+    // ΕΛΕΓΧΟΣ ΕΠΙΤΥΧΟΥΣ ΤΑΥΤΟΠΟΙΗΣΗΣ
 
-            if (fchatNickChangeTimer) {
-                clearTimeout(fchatNickChangeTimer);
-                fchatNickChangeTimer = null;
-            }
+    var identified =
+        /You are now identified/i.test(message) ||
+        /You are now logged in/i.test(message) ||
+        /You have successfully identified/i.test(message) ||
+        /You are already identified/i.test(message) ||
+        /Έχετε συνδεθεί ως/i.test(message) ||
+        /Έχετε ταυτοποιηθεί/i.test(message);
 
-            console.log(
-                '[FCHAT] NickServ identification successful. Nick change cancelled.'
-            );
-
-            return;
-        }
-
-        var registeredNick =
-            /This nickname is registered/i.test(message) ||
-            /nickname.*registered/i.test(message) ||
-            /Αυτό το nickname είναι ήδη κατοχυρωμένο/i.test(message) ||
-            /nickname.*κατοχυρωμένο/i.test(message);
-
-        if (!registeredNick) return;
-
-        console.warn(
-            '[FCHAT] Registered nickname detected. Waiting for identification.'
-        );
+    if (identified) {
 
         if (fchatNickChangeTimer) {
             clearTimeout(fchatNickChangeTimer);
+            fchatNickChangeTimer = null;
         }
 
-        fchatNickChangeTimer = setTimeout(function() {
+        console.log(
+            '[FCHAT] NickServ identification successful.'
+        );
 
-            fchatNickChangeTimer = null;
+        return;
+    }
 
-            console.warn(
-                '[FCHAT] Identification timeout. Changing nickname.'
-            );
+    // ΕΛΕΓΧΟΣ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICKNAME
 
-            changeToNewFchatNick(network);
+    var registeredNick =
+        /This nickname is registered/i.test(message) ||
+        /This nick is registered/i.test(message) ||
+        /nickname.*registered/i.test(message) ||
+        /nick.*registered/i.test(message) ||
+        /Αυτό το nickname είναι ήδη κατοχυρωμένο/i.test(message) ||
+        /nickname.*κατοχυρωμένο/i.test(message);
 
-        }, FCHAT_NICK_CHANGE_DELAY);
+    if (!registeredNick) return;
 
-    });
+    console.warn(
+        '[FCHAT] Registered nickname detected.'
+    );
+
+    if (fchatNickChangeTimer) {
+        clearTimeout(fchatNickChangeTimer);
+    }
+
+    // ΑΝΑΜΟΝΗ ΓΙΑ ΤΑΥΤΟΠΟΙΗΣΗ
+
+    fchatNickChangeTimer = setTimeout(function() {
+
+        fchatNickChangeTimer = null;
+
+        console.warn(
+            '[FCHAT] Identification timeout. Changing nickname.'
+        );
+
+        changeToNewFchatNick(network);
+
+    }, FCHAT_NICK_CHANGE_DELAY);
+
+});
 
     // =====================================
     // FCHAT: NICKNAME ALREADY IN USE (433)
     // =====================================
 
-    kiwi.on('irc.raw.433', function(command, event, network) {
+   kiwi.on('irc.raw.433', function(command, event, network) {
 
-        console.warn('[FCHAT] IRC 433: Nickname already in use');
+    console.warn('[FCHAT] IRC 433: Nickname already in use');
 
-        changeToNewFchatNick(network);
-    });
+    if (fchatNickChangeTimer) {
+        clearTimeout(fchatNickChangeTimer);
+        fchatNickChangeTimer = null;
+    }
+
+    changeToNewFchatNick(network);
+
+});
 
     // =====================================
     // FCHAT: ΕΛΕΓΧΟΣ ΑΝ ΤΟ NICK ΕΙΝΑΙ GUEST
     // =====================================
 
-    kiwi.on('irc.nick', function(event, network) {
+kiwi.on('irc.nick', function(event, network) {
 
-        if (!event || !event.nick) return;
+    if (!event || !event.nick) return;
 
-        var changedNick = String(event.nick).toLowerCase();
+    var oldNick = String(event.nick).trim().toLowerCase();
+    var newNick = String(
+        event.new_nick || event.newNick || ''
+    ).trim().toLowerCase();
 
-        if (
-            changedNick === 'guest' &&
-            fchatCurrentNick.toLowerCase() !== 'guest'
-        ) {
-            changeToNewFchatNick(network);
-        }
-    });
+    if (!newNick) return;
+
+    var previousOwnNick = String(
+        fchatLastKnownOwnNick || fchatCurrentNick || nick || ''
+    ).trim().toLowerCase();
+
+    if (!previousOwnNick || oldNick !== previousOwnNick) {
+        return;
+    }
+
+    fchatLastKnownOwnNick = newNick;
+
+    if (
+        newNick === 'guest' &&
+        fchatCurrentNick.toLowerCase() !== 'guest'
+    ) {
+        console.log('[FCHAT] Nick became guest. Changing nickname.');
+        changeToNewFchatNick(network);
+    }
+});
 
     // =====================================
     // FCHAT: IRC EVENTS ΓΙΑ ΗΧΟΥΣ
     // =====================================
 
-    kiwi.on('irc.join', function(event, network) {
+kiwi.on('irc.join', function(event, network) {
 
     if (!event || !isFchatChannel(event.channel)) return;
 
@@ -624,337 +658,386 @@ kiwi.plugin('customise', function(kiwi, log) {
     playFchatSound('join');
 });
 
-    kiwi.on('irc.part', function(event, network) {
 
-        if (!event || !isFchatChannel(event.channel)) return;
+kiwi.on('irc.part', function(event, network) {
 
-        playFchatSound('exit');
-    });
+    if (!event || !isFchatChannel(event.channel)) return;
 
-    kiwi.on('irc.quit', function(event, network) {
+    var eventNick = String(event.nick || '').trim().toLowerCase();
+    var ownNick = String(getFchatOwnNick(network) || '').trim().toLowerCase();
 
-        if (!event) return;
+    if (eventNick && ownNick && eventNick === ownNick) {
+        console.log('[FCHAT] Own PART ignored:', eventNick);
+        return;
+    }
 
-        var channels = event.channels;
+    playFchatSound('exit');
+});
 
-        if (Array.isArray(channels)) {
-            var relevant = channels.some(isFchatChannel);
 
-            if (!relevant) return;
-        }
+kiwi.on('irc.quit', function(event, network) {
 
-        playFchatSound('exit');
-    });
+    if (!event) return;
 
-    kiwi.on('irc.privmsg', function(event, network) {
+    var eventNick = String(event.nick || '').trim().toLowerCase();
+    var ownNick = String(getFchatOwnNick(network) || '').trim().toLowerCase();
 
-        if (!event) return;
+    if (eventNick && ownNick && eventNick === ownNick) {
+        console.log('[FCHAT] Own QUIT ignored:', eventNick);
+        return;
+    }
 
-        var target = String(event.target || '');
-        var sender = String(event.nick || '');
-        var ownNick = getFchatOwnNick(network);
+    var channels = event.channels;
 
-        if (
-            target &&
-            target.charAt(0) !== '#' &&
-            ownNick &&
-            sender.toLowerCase() !== ownNick.toLowerCase() &&
-            target.toLowerCase() === ownNick.toLowerCase()
-        ) {
-            playFchatSound('private');
-        }
-    });
+    if (Array.isArray(channels)) {
+        var relevant = channels.some(isFchatChannel);
+
+        if (!relevant) return;
+    }
+
+    playFchatSound('exit');
+});
+
+
+kiwi.on('irc.privmsg', function(event, network) {
+
+    if (!event) return;
+
+    var target = String(event.target || '');
+    var sender = String(event.nick || '');
+    var ownNick = getFchatOwnNick(network);
+
+    if (
+        target &&
+        target.charAt(0) !== '#' &&
+        ownNick &&
+        sender.toLowerCase() !== ownNick.toLowerCase() &&
+        target.toLowerCase() === ownNick.toLowerCase()
+    ) {
+        playFchatSound('private');
+    }
+});
 
     // =====================================
     // FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
     // ΚΑΙ ΠΡΟΕΙΔΟΠΟΙΗΣΗ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICK
     // =====================================
 
-    kiwi.on('message.render', function(eventObj) {
+// =====================================
+// FCHAT: ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ ΜΗΝΥΜΑΤΩΝ
+// ΚΑΙ ΠΡΟΕΙΔΟΠΟΙΗΣΗ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICK
+// =====================================
 
-        var msg = eventObj.message;
+kiwi.on('message.render', function(eventObj) {
 
-        if (!msg) return;
+    if (!eventObj || !eventObj.message) return;
 
-        var messageText = String(msg.message || '').trim();
-        var messageNick = String(msg.nick || '').trim();
+    var msg = eventObj.message;
 
-        if (
-            messageNick.toLowerCase() === 'nickserv' &&
-            (
-                /This nickname is registered/i.test(messageText) ||
-                /Αυτό το nickname είναι ήδη κατοχυρωμένο/i.test(messageText)
-            )
-        ) {
-            msg.message =
-                'Το nickname είναι κατοχυρωμένο. ' +
-                'Γίνεται αυτόματη αλλαγή σε νέο όνομα με fchat nickname.';
+    var messageText = String(msg.message || '').trim();
+    var messageNick = String(msg.nick || '').trim().toLowerCase();
 
-            return;
-        }
+    // NICKSERV: ΠΡΟΕΙΔΟΠΟΙΗΣΗ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICK
 
-        if (
-            msg.type === 'mode' &&
-            (
-                /όρισε\s+[+-][A-Za-z]+\s+σε\s+#(?:fchat|female)\b/i.test(messageText) ||
-                /\[[+-][A-Za-z]+\]\s+by\s+.*libera\.chat/i.test(messageText)
-            )
-        ) {
+    if (
+        messageNick === 'nickserv' &&
+        (
+            /This nickname is registered/i.test(messageText) ||
+            /This nick is registered/i.test(messageText) ||
+            /Αυτό το nickname είναι ήδη κατοχυρωμένο/i.test(messageText)
+        )
+    ) {
+        msg.message =
+            'Το nickname είναι κατοχυρωμένο. ' +
+            'Γίνεται αυτόματη αλλαγή σε νέο όνομα με fchat nickname.';
+
+        return;
+    }
+
+    // ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ MODE ΜΗΝΥΜΑΤΩΝ
+
+    if (
+        msg.type === 'mode' &&
+        (
+            /όρισε\s+[+-][A-Za-z]+\s+σε\s+#(?:fchat|female)\b/i.test(messageText) ||
+            /\[[+-][A-Za-z]+\]\s+by\s+.*libera\.chat/i.test(messageText)
+        )
+    ) {
+        msg.ignore = true;
+        return;
+    }
+
+    // ΑΠΟΚΡΥΨΗ ΜΗΝΥΜΑΤΩΝ SERVICES
+
+    if (msg.type === 'mode' && messageNick === 'services') {
+
+        var automaticServiceModes =
+            /δίνει op σε ChanServ/i.test(messageText) ||
+            /όρισε -s σε #(?:fchat|female)\b/i.test(messageText) ||
+            /παίρνει το op από fchat_\w+/i.test(messageText);
+
+        if (automaticServiceModes) {
             msg.ignore = true;
             return;
         }
+    }
 
-        if (
-            msg.type === 'mode' &&
-            messageNick.toLowerCase() === 'services'
-        ) {
-            var automaticServiceModes =
-                /δίνει op σε ChanServ/i.test(messageText) ||
-                /όρισε -s σε #(?:fchat|female)\b/i.test(messageText) ||
-                /παίρνει το op από fchat_\w+/i.test(messageText);
+    // ΑΠΟΚΡΥΨΗ ΕΙΣΟΔΟΥ CHANSERV
 
-            if (automaticServiceModes) {
-                msg.ignore = true;
-                return;
-            }
-        }
+    if (/ChanServ μόλις εισήλθε στο κανάλι/i.test(messageText)) {
+        msg.ignore = true;
+        return;
+    }
 
-        if (/ChanServ μόλις εισήλθε στο κανάλι/i.test(messageText)) {
-            msg.ignore = true;
-            return;
-        }
+    // ΑΠΟΚΡΥΨΗ ΑΛΛΑΓΗΣ TOPIC ΑΠΟ CHANSERV
 
-        if (/ChanServ άλλαξε το θέμα του καναλιού σε:/i.test(messageText)) {
-            msg.ignore = true;
-            return;
-        }
+    if (/ChanServ άλλαξε το θέμα του καναλιού σε:/i.test(messageText)) {
+        msg.ignore = true;
+        return;
+    }
 
-        if (
-            /^Channel modes:/i.test(messageText) ||
-            /^Channel created:/i.test(messageText)
-        ) {
-            msg.ignore = true;
-            return;
-        }
-    });
+    // ΑΠΟΚΡΥΨΗ ΠΛΗΡΟΦΟΡΙΩΝ ΚΑΝΑΛΙΟΥ
+
+    if (
+        /^Channel modes:/i.test(messageText) ||
+        /^Channel created:/i.test(messageText)
+    ) {
+        msg.ignore = true;
+        return;
+    }
+
+});
 
     // =====================================
     // FCHAT: ΔΙΑΚΟΠΤΕΣ ΗΧΩΝ
     // =====================================
 
-    function createFchatSoundControls() {
+function createFchatSoundControls() {
 
-        var existing = document.getElementById(
-            'fchat-sound-controls'
-        );
+    var existing = document.getElementById('fchat-sound-controls');
 
-        if (existing) return existing;
+    if (existing) return existing;
 
-        var panel = document.createElement('div');
-        panel.id = 'fchat-sound-controls';
+    var panel = document.createElement('div');
+    panel.id = 'fchat-sound-controls';
 
-        panel.innerHTML =
-            '<div class="fchat-sound-title">ΡΥΘΜΙΣΕΙΣ ΗΧΟΥ</div>' +
-            '<button type="button" data-sound="join"></button>' +
-            '<button type="button" data-sound="exit"></button>' +
-            '<button type="button" data-sound="private"></button>';
+    panel.innerHTML =
+        '<div class="fchat-sound-title">ΡΥΘΜΙΣΕΙΣ ΗΧΟΥ</div>' +
+        '<button type="button" data-sound="join"></button>' +
+        '<button type="button" data-sound="exit"></button>' +
+        '<button type="button" data-sound="private"></button>';
 
-        var labels = {
-            join:'ΕΙΣΟΔΟΣ (JOIN)',
-            exit:'ΕΞΟΔΟΣ (PART / QUIT)',
-            private:'ΠΡΟΣΩΠΙΚΟ (PRIVATE)'
-        };
+    var labels = {
+        join: 'ΕΙΣΟΔΟΣ (JOIN)',
+        exit: 'ΕΞΟΔΟΣ (PART / QUIT)',
+        private: 'ΠΡΟΣΩΠΙΚΟ (PRIVATE)'
+    };
 
-        function updateSoundButtons() {
-
-            panel.querySelectorAll('button[data-sound]').forEach(
-                function(button) {
-
-                    var type = button.getAttribute('data-sound');
-                    var enabled = fchatSoundSettings[type];
-
-                    button.textContent =
-                        labels[type] + ': ' +
-                        (enabled ? 'ON' : 'OFF');
-
-                    button.className = enabled
-                        ? 'fchat-sound-on'
-                        : 'fchat-sound-off';
-                }
-            );
-        }
+    function updateSoundButtons() {
 
         panel.querySelectorAll('button[data-sound]').forEach(
             function(button) {
 
-                button.addEventListener('click', function() {
+                var type = button.getAttribute('data-sound');
+                var enabled = !!fchatSoundSettings[type];
 
-                    var type = button.getAttribute('data-sound');
+                button.textContent =
+                    labels[type] + ': ' + (enabled ? 'ON' : 'OFF');
 
-                    fchatSoundSettings[type] =
-                        !fchatSoundSettings[type];
+                button.className = enabled
+                    ? 'fchat-sound-on'
+                    : 'fchat-sound-off';
+            }
+        );
+    }
 
+    panel.querySelectorAll('button[data-sound]').forEach(
+        function(button) {
+
+            button.addEventListener('click', function() {
+
+                var type = button.getAttribute('data-sound');
+
+                if (!Object.prototype.hasOwnProperty.call(labels, type)) {
+                    return;
+                }
+
+                fchatSoundSettings[type] = !fchatSoundSettings[type];
+
+                try {
                     localStorage.setItem(
                         'fchat_sound_' + type,
                         fchatSoundSettings[type] ? 'on' : 'off'
                     );
+                } catch (e) {
+                    // Συνεχίζει να λειτουργεί ακόμη κι αν το localStorage δεν είναι διαθέσιμο.
+                }
 
-                    updateSoundButtons();
-                });
-            }
-        );
+                updateSoundButtons();
+            });
+        }
+    );
 
-        updateSoundButtons();
+    updateSoundButtons();
 
-        return panel;
-    }
+    return panel;
+}
 
     // =====================================
     // FCHAT: ΤΟΠΟΘΕΤΗΣΗ ΚΑΤΩ ΑΠΟ #FEMALE
     // =====================================
 
-    function placeFchatSoundControls() {
+function placeFchatSoundControls() {
 
-        if (document.getElementById('fchat-sound-controls')) {
+    var existingPanel = document.getElementById('fchat-sound-controls');
+
+    var sidebar = document.querySelector('.kiwi-statebrowser');
+
+    if (!sidebar) return;
+
+    var candidates = sidebar.querySelectorAll('a, span, div, li');
+    var femaleElement = null;
+
+    candidates.forEach(function(el) {
+
+        if (
+            !femaleElement &&
+            el.children.length === 0 &&
+            el.textContent.trim().toLowerCase() === '#female'
+        ) {
+            femaleElement = el;
+        }
+    });
+
+    if (!femaleElement) return;
+
+    var row =
+        femaleElement.closest('li') ||
+        femaleElement.parentElement;
+
+    if (!row || !row.parentNode) return;
+
+    if (existingPanel) {
+
+        if (existingPanel.previousElementSibling === row) {
             return;
         }
 
-        var sidebar = document.querySelector('.kiwi-statebrowser');
-
-        if (!sidebar) return;
-
-        var candidates = sidebar.querySelectorAll(
-            'a, span, div, li'
-        );
-
-        var femaleElement = null;
-
-        candidates.forEach(function(el) {
-
-            if (
-                !femaleElement &&
-                el.children.length === 0 &&
-                el.textContent.trim().toLowerCase() === '#female'
-            ) {
-                femaleElement = el;
-            }
-        });
-
-        if (!femaleElement) return;
-
-        var row =
-            femaleElement.closest('li') ||
-            femaleElement.parentElement;
-
-        if (!row || !row.parentNode) return;
-
-        var panel = createFchatSoundControls();
-
-        row.parentNode.insertBefore(panel, row.nextSibling);
+        row.parentNode.insertBefore(existingPanel, row.nextSibling);
+        return;
     }
 
-    var soundControlsObserver = new MutationObserver(
-        placeFchatSoundControls
-    );
+    var panel = createFchatSoundControls();
 
-    function startSoundControls() {
+    row.parentNode.insertBefore(panel, row.nextSibling);
+}
 
-        if (!document.body) return;
+var soundControlsObserver = new MutationObserver(function() {
+    placeFchatSoundControls();
+});
 
-        placeFchatSoundControls();
+function startSoundControls() {
 
-        soundControlsObserver.observe(document.body, {
-            childList:true,
-            subtree:true
-        });
-    }
+    if (!document.body) return;
 
-    if (document.body) {
-        startSoundControls();
-    } else {
-        document.addEventListener(
-            'DOMContentLoaded',
-            startSoundControls,
-            {once:true}
-        );
-    }
+    placeFchatSoundControls();
+
+    soundControlsObserver.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+}
+
+if (document.body) {
+    startSoundControls();
+} else {
+    document.addEventListener('DOMContentLoaded', startSoundControls, {
+        once: true
+    });
+}
 
     // =====================================
     // FCHAT: ΑΝΤΙΚΑΤΑΣΤΑΣΗ ΟΝΟΜΑΤΟΣ ΔΙΚΤΥΟΥ
     // =====================================
 
-    function replaceLiberaText(node) {
+var fchatNameReplacementStarted = false;
 
-        if (
-            node &&
-            node.nodeType === Node.TEXT_NODE &&
-            node.nodeValue &&
-            /libera(?:\.chat| chat)/i.test(node.nodeValue)
-        ) {
-            node.nodeValue = node.nodeValue.replace(
-                /libera(?:\.chat| chat)/gi,
-                'fchat'
-            );
-        }
-    }
+function replaceLiberaText(node) {
 
-    function replaceLiberaChat(root) {
-
-        var walker = document.createTreeWalker(
-            root,
-            NodeFilter.SHOW_TEXT,
-            null
+    if (
+        node &&
+        node.nodeType === Node.TEXT_NODE &&
+        node.nodeValue &&
+        /libera(?:\.chat| chat)/i.test(node.nodeValue)
+    ) {
+        node.nodeValue = node.nodeValue.replace(
+            /libera(?:\.chat| chat)/gi,
+            'fchat'
         );
-
-        var node;
-
-        while ((node = walker.nextNode())) {
-            replaceLiberaText(node);
-        }
     }
+}
 
-    function startFchatNameReplacement() {
+function replaceLiberaChat(root) {
 
-        if (!document.body) return;
+    if (!root) return;
 
-        var observer = new MutationObserver(function(mutations) {
+    var walker = document.createTreeWalker(
+        root,
+        NodeFilter.SHOW_TEXT,
+        null
+    );
 
-            mutations.forEach(function(mutation) {
+    var node;
 
-                if (mutation.type === 'characterData') {
-                    replaceLiberaText(mutation.target);
+    while ((node = walker.nextNode())) {
+        replaceLiberaText(node);
+    }
+}
+
+function startFchatNameReplacement() {
+
+    if (!document.body || fchatNameReplacementStarted) return;
+
+    fchatNameReplacementStarted = true;
+
+    replaceLiberaChat(document.body);
+
+    var observer = new MutationObserver(function(mutations) {
+
+        mutations.forEach(function(mutation) {
+
+            if (mutation.type === 'characterData') {
+                replaceLiberaText(mutation.target);
+            }
+
+            mutation.addedNodes.forEach(function(addedNode) {
+
+                if (addedNode.nodeType === Node.TEXT_NODE) {
+                    replaceLiberaText(addedNode);
+
+                } else if (addedNode.nodeType === Node.ELEMENT_NODE) {
+                    replaceLiberaChat(addedNode);
                 }
-
-                mutation.addedNodes.forEach(function(addedNode) {
-
-                    if (addedNode.nodeType === Node.TEXT_NODE) {
-                        replaceLiberaText(addedNode);
-
-                    } else if (addedNode.nodeType === Node.ELEMENT_NODE) {
-                        replaceLiberaChat(addedNode);
-                    }
-                });
             });
         });
+    });
 
-        observer.observe(document.body, {
-            childList:true,
-            subtree:true,
-            characterData:true
-        });
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true
+    });
+}
 
-        replaceLiberaChat(document.body);
-    }
-
-    if (document.body) {
-        startFchatNameReplacement();
-    } else {
-        document.addEventListener(
-            'DOMContentLoaded',
-            startFchatNameReplacement,
-            {once:true}
-        );
-    }
+if (document.body) {
+    startFchatNameReplacement();
+} else {
+    document.addEventListener(
+        'DOMContentLoaded',
+        startFchatNameReplacement,
+        { once: true }
+    );
+}
 
     // =====================================
     // ΑΠΟΚΡΥΨΗ ΠΡΟΣΘΗΚΗΣ ΔΙΚΤΥΟΥ
@@ -1156,6 +1239,7 @@ kiwi.plugin('customise', function(kiwi, log) {
 
     }, FCHAT_CONNECTION_TIMEOUT);
 
+
     // =====================================
     // FCHAT: ΚΑΜΕΡΑ ΜΟΝΟ ΣΤΟ #FEMALE
     // =====================================
@@ -1221,7 +1305,10 @@ kiwi.plugin('customise', function(kiwi, log) {
                 : 'none';
     }
 
+    updateFchatCamera();
+
     setInterval(updateFchatCamera, 1000);
+
 
     // =====================================
     // CHRISTMAS RADIO: AUDIO PLAYER
@@ -1257,6 +1344,7 @@ kiwi.plugin('customise', function(kiwi, log) {
 
         document.body.appendChild(radioAudio);
 
+
         // RADIO CONTROLS
 
         var controls = document.createElement('div');
@@ -1283,6 +1371,7 @@ kiwi.plugin('customise', function(kiwi, log) {
         controls.appendChild(stopButton);
 
         document.body.appendChild(controls);
+
 
         // ΚΕΝΤΡΑΡΙΣΜΑ ΠΑΝΩ ΑΠΟ ΤΟΝ ΚΥΚΛΟ F
 
@@ -1321,6 +1410,7 @@ kiwi.plugin('customise', function(kiwi, log) {
                 (gearRect.top + gearRect.height / 2) + 'px';
         }
 
+
         // PLAY
 
         playButton.addEventListener('click', function() {
@@ -1338,6 +1428,7 @@ kiwi.plugin('customise', function(kiwi, log) {
             }
         });
 
+
         // STOP
 
         stopButton.addEventListener('click', function() {
@@ -1350,6 +1441,7 @@ kiwi.plugin('customise', function(kiwi, log) {
 
             indicator.style.display = 'none';
         });
+
 
         // ΕΝΔΕΙΞΗ ΟΤΑΝ ΠΑΙΖΕΙ
 
@@ -1381,9 +1473,11 @@ kiwi.plugin('customise', function(kiwi, log) {
             positionFchatRadio();
         });
 
+
         radioAudio.addEventListener('pause', function() {
             indicator.style.display = 'none';
         });
+
 
         radioAudio.addEventListener('error', function() {
 
@@ -1394,23 +1488,32 @@ kiwi.plugin('customise', function(kiwi, log) {
             );
         });
 
+
+        // ΑΡΧΙΚΗ ΘΕΣΗ
+
         positionFchatRadio();
 
         window.addEventListener('resize', positionFchatRadio);
+
+
+        // ΠΑΡΑΚΟΛΟΥΘΗΣΗ ΘΕΣΗΣ
 
         var radioPositionObserver = new MutationObserver(function() {
             positionFchatRadio();
         });
 
         radioPositionObserver.observe(document.body, {
-            childList:true,
-            subtree:true
+            childList: true,
+            subtree: true
         });
 
         setInterval(positionFchatRadio, 1500);
     }
 
+
+    // =====================================
     // ΕΚΚΙΝΗΣΗ CHRISTMAS RADIO
+    // =====================================
 
     function startFchatRadio() {
 
@@ -1425,9 +1528,11 @@ kiwi.plugin('customise', function(kiwi, log) {
         document.addEventListener(
             'DOMContentLoaded',
             startFchatRadio,
-            {once:true}
+            { once: true }
         );
     }
 
 });
 </script>
+
+
