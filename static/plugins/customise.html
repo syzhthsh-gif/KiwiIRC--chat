@@ -277,8 +277,8 @@ kiwi.plugin('customise', function(kiwi, log) {
     var fchatNickChangeAttempts = 0;
     var fchatLastNickChange = 0;
 
-    // Χρόνος αναμονής για ταυτοποίηση NickServ: 30 δευτερόλεπτα
-    var FCHAT_NICK_CHANGE_DELAY = 30000;
+    // Χρόνος αναμονής για ταυτοποίηση NickServ: 27 δευτερόλεπτα
+    var FCHAT_NICK_CHANGE_DELAY = 27000;
     var fchatNickChangeTimer = null;
 
     console.log('[FCHAT] Initial nickname:', nick);
@@ -750,7 +750,7 @@ kiwi.plugin('customise', function(kiwi, log) {
         ) {
             msg.message =
                 'Το nickname είναι κατοχυρωμένο. ' +
-                'Έχεις 30 δευτερόλεπτα για να ταυτοποιηθείς στο NickServ. ' +
+                'Έχεις 27 δευτερόλεπτα για να ταυτοποιηθείς στο NickServ. ' +
                 'Εάν δεν γίνει ταυτοποίηση, θα αλλάξει αυτόματα σε νέο fchat nickname.';
 
             return;
