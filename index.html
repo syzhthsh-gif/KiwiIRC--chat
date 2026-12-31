@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html>
   <head>
@@ -5,50 +6,72 @@
     <meta name="viewport" content="user-scalable=no, width=device-width, initial-scale=1, maximum-scale=1">
     <link rel="icon" type="image/png" href="static/favicon.png">
     <title>Kiwi IRC</title>
+
     <style>
-    /* target specific styles */
+    /* FCHAT: DARK BACKGROUND FROM FIRST FRAME */
+    html,
     body {
-    	/* disable the 'pull down to refresh' on mobiles */
-    	overflow: hidden;
+        background-color: #222D38 !important;
     }
+
+    html {
+        min-height: 100%;
+    }
+
+    body {
+        /* disable the 'pull down to refresh' on mobiles */
+        overflow: hidden;
+        min-height: 100vh;
+        margin: 0;
+    }
+
     .kiwi-noscript-warn {
         text-align: center;
         font-weight: bold;
         padding: 1em;
     }
     </style>
+
     <style class="embedly-css">
         .card .hdr {
             display:none;
         }
     </style>
-<script>
-(function () {
-    var params = new URLSearchParams(window.location.search);
 
-    if (params.get('quick') === '1') {
-        var nick = 'fchat_' + Math.floor(1000 + Math.random() * 9000);
+    <script>
+    (function () {
+        var params = new URLSearchParams(window.location.search);
 
-        params.delete('quick');
-        params.set('nick', nick);
+        if (params.get('quick') === '1') {
+            var nick = 'fchat_' + Math.floor(1000 + Math.random() * 9000);
 
-        var query = params.toString();
-        var newUrl = window.location.pathname +
-            (query ? '?' + query : '') +
-            window.location.hash;
+            params.delete('quick');
+            params.set('nick', nick);
 
-        window.history.replaceState(null, '', newUrl);
-    }
-})();
-</script>
-  <script defer src="static/js/chunk-vendors.92080668.js"></script><script defer src="static/js/app.8396d97d.js"></script><link href="static/css/app.c2cb7b73.css" rel="stylesheet"></head>
+            var query = params.toString();
+            var newUrl = window.location.pathname +
+                (query ? '?' + query : '') +
+                window.location.hash;
+
+            window.history.replaceState(null, '', newUrl);
+        }
+    })();
+    </script>
+
+    <script defer src="static/js/chunk-vendors.92080668.js"></script>
+    <script defer src="static/js/app.8396d97d.js"></script>
+    <link href="static/css/app.c2cb7b73.css" rel="stylesheet">
+  </head>
+
   <body>
     <noscript>
       <div class="kiwi-noscript-warn">
         Please enable JavaScript and refresh the page to use this website.
       </div>
     </noscript>
+
     <div id="app"></div>
     <!-- built files will be auto injected -->
   </body>
 </html>
+```
