@@ -212,6 +212,66 @@ a.kiwi-statebrowser-network-name,
 #fchat-message {
     color:#ffffff !important;
 }
+
+/* FCHAT TEMPORARY JITSI TEST */
+#fchat-jitsi-overlay {
+    position:fixed;
+    inset:0;
+    z-index:2147483646;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:10px;
+    background:rgba(0,0,0,.88);
+}
+
+#fchat-jitsi-window {
+    display:flex;
+    flex-direction:column;
+    width:100%;
+    max-width:1100px;
+    height:94vh;
+    background:#222D3B;
+    border:2px solid #E85AA8;
+    border-radius:8px;
+    overflow:hidden;
+}
+
+#fchat-jitsi-header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    min-height:42px;
+    padding:5px 10px;
+    background:#E85AA8;
+    color:white;
+}
+
+#fchat-jitsi-close {
+    padding:5px 14px;
+    border:0;
+    border-radius:4px;
+    background:#222D3B;
+    color:white;
+    cursor:pointer;
+}
+
+#fchat-jitsi-container {
+    flex:1;
+    min-height:0;
+    width:100%;
+}
+
+#fchat-jitsi-container iframe {
+    width:100%!important;
+    height:100%!important;
+    border:0;
+}
+
+#fchat-camera-controls a {
+    cursor:pointer;
+}
+
 </style>
 
 <script>
@@ -1215,70 +1275,7 @@ kiwi.plugin('customise', function(kiwi, log) {
     // FCHAT: ΚΑΜΕΡΑ ΜΟΝΟ ΣΤΟ #FEMALE
     // =====================================
 
-    function updateFchatCamera() {
 
-        var soundPanel = document.getElementById(
-            'fchat-sound-controls'
-        );
-
-        if (!soundPanel || !soundPanel.parentNode) return;
-
-        var cameraPanel = document.getElementById(
-            'fchat-camera-controls'
-        );
-
-        if (!cameraPanel) {
-
-            cameraPanel = document.createElement('div');
-            cameraPanel.id = 'fchat-camera-controls';
-
-            cameraPanel.innerHTML =
-                '<a href="https://freefchat.blogspot.com/2026/11/odigies-cameras.html" ' +
-                'target="_blank" rel="noopener noreferrer">' +
-                'ΚΑΜΕΡΑ</a>';
-        }
-
-        if (
-            cameraPanel.parentNode !== soundPanel.parentNode ||
-            cameraPanel.previousElementSibling !== soundPanel
-        ) {
-            soundPanel.parentNode.insertBefore(
-                cameraPanel,
-                soundPanel.nextSibling
-            );
-        }
-
-        var activeBuffer = null;
-        var activeName = '';
-
-        try {
-
-            activeBuffer = kiwi.state.getActiveBuffer();
-
-            if (activeBuffer) {
-
-                if (typeof activeBuffer.get === 'function') {
-                    activeName = activeBuffer.get('name') || '';
-                }
-
-                if (!activeName) {
-                    activeName = activeBuffer.name || '';
-                }
-            }
-
-        } catch (e) {
-            activeName = '';
-        }
-
-        cameraPanel.style.display =
-            String(activeName).toLowerCase() === '#female'
-                ? 'block'
-                : 'none';
-    }
-
-    updateFchatCamera();
-
-    setInterval(updateFchatCamera, 1000);
 
     // =====================================
     // CHRISTMAS RADIO: AUDIO PLAYER
