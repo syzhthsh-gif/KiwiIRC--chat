@@ -1275,7 +1275,70 @@ kiwi.plugin('customise', function(kiwi, log) {
     // FCHAT: ΚΑΜΕΡΑ ΜΟΝΟ ΣΤΟ #FEMALE
     // =====================================
 
+    function updateFchatCamera() {
 
+        var soundPanel = document.getElementById(
+            'fchat-sound-controls'
+        );
+
+        if (!soundPanel || !soundPanel.parentNode) return;
+
+        var cameraPanel = document.getElementById(
+            'fchat-camera-controls'
+        );
+
+        if (!cameraPanel) {
+
+            cameraPanel = document.createElement('div');
+            cameraPanel.id = 'fchat-camera-controls';
+
+            cameraPanel.innerHTML =
+                '<a href="https://freefchat.blogspot.com/2026/11/odigies-cameras.html" ' +
+                'target="_blank" rel="noopener noreferrer">' +
+                'ΚΑΜΕΡΑ</a>';
+        }
+
+        if (
+            cameraPanel.parentNode !== soundPanel.parentNode ||
+            cameraPanel.previousElementSibling !== soundPanel
+        ) {
+            soundPanel.parentNode.insertBefore(
+                cameraPanel,
+                soundPanel.nextSibling
+            );
+        }
+
+        var activeBuffer = null;
+        var activeName = '';
+
+        try {
+
+            activeBuffer = kiwi.state.getActiveBuffer();
+
+            if (activeBuffer) {
+
+                if (typeof activeBuffer.get === 'function') {
+                    activeName = activeBuffer.get('name') || '';
+                }
+
+                if (!activeName) {
+                    activeName = activeBuffer.name || '';
+                }
+            }
+
+        } catch (e) {
+            activeName = '';
+        }
+
+        cameraPanel.style.display =
+            String(activeName).toLowerCase() === '#female'
+                ? 'block'
+                : 'none';
+    }
+
+    updateFchatCamera();
+
+    setInterval(updateFchatCamera, 1000);
 
     // =====================================
     // CHRISTMAS RADIO: AUDIO PLAYER
