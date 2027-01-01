@@ -1278,11 +1278,15 @@ kiwi.plugin('customise', function(kiwi, log) {
 
 function updateFchatCamera() {
 
-    var soundPanel = document.getElementById('fchat-sound-controls');
+    var soundPanel = document.getElementById(
+        'fchat-sound-controls'
+    );
 
     if (!soundPanel || !soundPanel.parentNode) return;
 
-    var cameraPanel = document.getElementById('fchat-camera-controls');
+    var cameraPanel = document.getElementById(
+        'fchat-camera-controls'
+    );
 
     if (!cameraPanel) {
 
@@ -1292,13 +1296,10 @@ function updateFchatCamera() {
         cameraPanel.innerHTML =
             '<a href="#" role="button">ΚΑΜΕΡΑ</a>';
 
-        cameraPanel.querySelector('a').addEventListener(
-            'click',
-            function(event) {
-                event.preventDefault();
-                openFchatJitsi();
-            }
-        );
+        cameraPanel.querySelector('a').onclick = function(event) {
+            event.preventDefault();
+            openFchatJitsi();
+        };
     }
 
     if (
@@ -1315,9 +1316,11 @@ function updateFchatCamera() {
     var activeName = '';
 
     try {
+
         activeBuffer = kiwi.state.getActiveBuffer();
 
         if (activeBuffer) {
+
             if (typeof activeBuffer.get === 'function') {
                 activeName = activeBuffer.get('name') || '';
             }
@@ -1326,6 +1329,7 @@ function updateFchatCamera() {
                 activeName = activeBuffer.name || '';
             }
         }
+
     } catch (e) {
         activeName = '';
     }
@@ -1337,6 +1341,7 @@ function updateFchatCamera() {
 }
 
 updateFchatCamera();
+
 setInterval(updateFchatCamera, 1000);
 
 
