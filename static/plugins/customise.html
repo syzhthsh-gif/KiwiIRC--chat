@@ -271,7 +271,6 @@ a.kiwi-statebrowser-network-name,
 #fchat-camera-controls a {
     cursor:pointer;
 }
-
 </style>
 
 <script>
@@ -554,8 +553,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         if (sender !== 'nickserv') return;
         if (!message) return;
 
-        // ΕΛΕΓΧΟΣ ΕΠΙΤΥΧΟΥΣ ΤΑΥΤΟΠΟΙΗΣΗΣ
-
         var identified =
             /You are now identified/i.test(message) ||
             /You are now logged in/i.test(message) ||
@@ -578,8 +575,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             return;
         }
 
-        // ΕΛΕΓΧΟΣ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICKNAME
-
         var registeredNick =
             /This nickname is registered/i.test(message) ||
             /This nick is registered/i.test(message) ||
@@ -597,8 +592,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         if (fchatNickChangeTimer) {
             clearTimeout(fchatNickChangeTimer);
         }
-
-        // ΑΝΑΜΟΝΗ 30 ΔΕΥΤΕΡΟΛΕΠΤΩΝ ΓΙΑ ΤΑΥΤΟΠΟΙΗΣΗ
 
         fchatNickChangeTimer = setTimeout(function() {
 
@@ -769,8 +762,6 @@ kiwi.plugin('customise', function(kiwi, log) {
         var messageText = String(msg.message || '').trim();
         var messageNick = String(msg.nick || '').trim().toLowerCase();
 
-        // NICKSERV: ΠΡΟΕΙΔΟΠΟΙΗΣΗ ΚΑΤΟΧΥΡΩΜΕΝΟΥ NICK
-
         if (
             messageNick === 'nickserv' &&
             (
@@ -790,8 +781,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             return;
         }
 
-        // ΑΠΟΚΡΥΨΗ ΑΥΤΟΜΑΤΩΝ MODE ΜΗΝΥΜΑΤΩΝ
-
         if (
             msg.type === 'mode' &&
             (
@@ -802,8 +791,6 @@ kiwi.plugin('customise', function(kiwi, log) {
             msg.ignore = true;
             return;
         }
-
-        // ΑΠΟΚΡΥΨΗ ΜΗΝΥΜΑΤΩΝ SERVICES
 
         if (msg.type === 'mode' && messageNick === 'services') {
 
@@ -818,21 +805,15 @@ kiwi.plugin('customise', function(kiwi, log) {
             }
         }
 
-        // ΑΠΟΚΡΥΨΗ ΕΙΣΟΔΟΥ CHANSERV
-
         if (/ChanServ μόλις εισήλθε στο κανάλι/i.test(messageText)) {
             msg.ignore = true;
             return;
         }
 
-        // ΑΠΟΚΡΥΨΗ ΑΛΛΑΓΗΣ TOPIC ΑΠΟ CHANSERV
-
         if (/ChanServ άλλαξε το θέμα του καναλιού σε:/i.test(messageText)) {
             msg.ignore = true;
             return;
         }
-
-        // ΑΠΟΚΡΥΨΗ ΠΛΗΡΟΦΟΡΙΩΝ ΚΑΝΑΛΙΟΥ
 
         if (
             /^Channel modes:/i.test(messageText) ||
@@ -905,9 +886,7 @@ kiwi.plugin('customise', function(kiwi, log) {
                             'fchat_sound_' + type,
                             fchatSoundSettings[type] ? 'on' : 'off'
                         );
-                    } catch (e) {
-                        // Συνεχίζει να λειτουργεί ακόμη κι αν το localStorage δεν είναι διαθέσιμο.
-                    }
+                    } catch (e) {}
 
                     updateSoundButtons();
                 });
@@ -1272,78 +1251,252 @@ kiwi.plugin('customise', function(kiwi, log) {
     }, FCHAT_CONNECTION_TIMEOUT);
 
     // =====================================
-    // FCHAT: ΚΑΜΕΡΑ ΜΟΝΟ ΣΤΟ #FEMALE
+    // FCHAT: JITSI - ΦΟΡΤΩΣΗ API
     // =====================================
 
+    var fchatJitsiApi = null;
+    var fchatJitsiLoading = false;
+    var fchatJitsiWaiters = [];
 
-function updateFchatCamera() {
+    function loadFchatJitsiApi(callback) {
 
-    var soundPanel = document.getElementById(
-        'fchat-sound-controls'
-    );
+        if (window.JitsiMeetExternalAPI) {
+            callback();
+            return;
+        }
 
-    if (!soundPanel || !soundPanel.parentNode) return;
+        fchatJitsiWaiters.push(callback);
 
-    var cameraPanel = document.getElementById(
-        'fchat-camera-controls'
-    );
+        if (fchatJitsiLoading) return;
 
-    if (!cameraPanel) {
+        fchatJitsiLoading = true;
 
-        cameraPanel = document.createElement('div');
-        cameraPanel.id = 'fchat-camera-controls';
+        var script = document.createElement('script');
+        script.src = 'https://meet.jit.si/external_api.js';
 
-        cameraPanel.innerHTML =
-            '<a href="#" role="button">ΚΑΜΕΡΑ</a>';
+        script.onload = function() {
 
-        cameraPanel.querySelector('a').onclick = function(event) {
-            event.preventDefault();
-            openFchatJitsi();
+            fchatJitsiLoading = false;
+
+            var waiters = fchatJitsiWaiters.slice();
+            fchatJitsiWaiters = [];
+
+            waiters.forEach(function(fn) {
+                fn();
+            });
         };
-    }
 
-    if (
-        cameraPanel.parentNode !== soundPanel.parentNode ||
-        cameraPanel.previousElementSibling !== soundPanel
-    ) {
-        soundPanel.parentNode.insertBefore(
-            cameraPanel,
-            soundPanel.nextSibling
-        );
-    }
+        script.onerror = function() {
 
-    var activeBuffer = null;
-    var activeName = '';
+            fchatJitsiLoading = false;
+            fchatJitsiWaiters = [];
 
-    try {
+            var container = document.getElementById(
+                'fchat-jitsi-container'
+            );
 
-        activeBuffer = kiwi.state.getActiveBuffer();
-
-        if (activeBuffer) {
-
-            if (typeof activeBuffer.get === 'function') {
-                activeName = activeBuffer.get('name') || '';
+            if (container) {
+                container.innerHTML =
+                    '<div style="padding:20px;color:white;text-align:center;">' +
+                    'Δεν ήταν δυνατή η φόρτωση του Jitsi. Δοκίμασε ξανά.' +
+                    '</div>';
             }
 
-            if (!activeName) {
-                activeName = activeBuffer.name || '';
+            console.error('[FCHAT JITSI] API loading failed.');
+        };
+
+        document.head.appendChild(script);
+    }
+
+    // =====================================
+    // FCHAT: ΚΛΕΙΣΙΜΟ JITSI
+    // =====================================
+
+    function closeFchatJitsi() {
+
+        var api = fchatJitsiApi;
+        fchatJitsiApi = null;
+
+        if (api) {
+            try {
+                api.dispose();
+            } catch (e) {
+                console.warn('[FCHAT JITSI] Dispose error:', e);
             }
         }
 
-    } catch (e) {
-        activeName = '';
+        var jitsiOverlay = document.getElementById(
+            'fchat-jitsi-overlay'
+        );
+
+        if (jitsiOverlay) {
+            jitsiOverlay.remove();
+        }
     }
 
-    cameraPanel.style.display =
-        String(activeName).toLowerCase() === '#female'
-            ? 'block'
-            : 'none';
-}
+    // =====================================
+    // FCHAT: ΑΝΟΙΓΜΑ JITSI ΜΕΣΑ ΣΤΟ KIWIIRC
+    // =====================================
 
-updateFchatCamera();
+    function openFchatJitsi() {
 
-setInterval(updateFchatCamera, 1000);
+        if (document.getElementById('fchat-jitsi-overlay')) {
+            return;
+        }
 
+        var jitsiOverlay = document.createElement('div');
+        jitsiOverlay.id = 'fchat-jitsi-overlay';
+
+        jitsiOverlay.innerHTML =
+            '<div id="fchat-jitsi-window">' +
+                '<div id="fchat-jitsi-header">' +
+                    '<span>FCHAT CAMERA - JITSI TEST</span>' +
+                    '<button type="button" id="fchat-jitsi-close">' +
+                        'ΚΛΕΙΣΙΜΟ' +
+                    '</button>' +
+                '</div>' +
+                '<div id="fchat-jitsi-container">' +
+                    '<div style="padding:20px;color:white;text-align:center;">' +
+                        'Φόρτωση κάμερας...' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+
+        document.body.appendChild(jitsiOverlay);
+
+        document.getElementById('fchat-jitsi-close')
+            .addEventListener('click', closeFchatJitsi);
+
+        loadFchatJitsiApi(function() {
+
+            var container = document.getElementById(
+                'fchat-jitsi-container'
+            );
+
+            if (!container) return;
+
+            try {
+
+                var activeNetwork = kiwi.state.getActiveNetwork();
+                var displayNick = getFchatOwnNick(activeNetwork);
+
+                fchatJitsiApi = new JitsiMeetExternalAPI(
+                    'meet.jit.si',
+                    {
+                        roomName: 'fchat-female',
+                        parentNode: container,
+                        width: '100%',
+                        height: '100%',
+                        lang: 'el',
+                        userInfo: {
+                            displayName: displayNick || fchatCurrentNick || 'FChat User'
+                        }
+                    }
+                );
+
+                fchatJitsiApi.addEventListener(
+                    'readyToClose',
+                    function() {
+                        var currentOverlay = document.getElementById(
+                            'fchat-jitsi-overlay'
+                        );
+
+                        if (currentOverlay) {
+                            currentOverlay.remove();
+                        }
+
+                        fchatJitsiApi = null;
+                    }
+                );
+
+            } catch (e) {
+
+                container.innerHTML =
+                    '<div style="padding:20px;color:white;text-align:center;">' +
+                        'Σφάλμα εκκίνησης Jitsi: ' +
+                        String(e.message || e) +
+                    '</div>';
+
+                console.error('[FCHAT JITSI]', e);
+            }
+        });
+    }
+
+    // =====================================
+    // FCHAT: ΚΑΜΕΡΑ ΜΟΝΟ ΣΤΟ #FEMALE
+    // =====================================
+
+    function updateFchatCamera() {
+
+        var soundPanel = document.getElementById(
+            'fchat-sound-controls'
+        );
+
+        if (!soundPanel || !soundPanel.parentNode) return;
+
+        var cameraPanel = document.getElementById(
+            'fchat-camera-controls'
+        );
+
+        if (!cameraPanel) {
+
+            cameraPanel = document.createElement('div');
+            cameraPanel.id = 'fchat-camera-controls';
+
+            cameraPanel.innerHTML =
+                '<a href="#" role="button">ΚΑΜΕΡΑ</a>';
+        }
+
+        var cameraLink = cameraPanel.querySelector('a');
+
+        if (cameraLink) {
+            cameraLink.onclick = function(event) {
+                event.preventDefault();
+                openFchatJitsi();
+            };
+        }
+
+        if (
+            cameraPanel.parentNode !== soundPanel.parentNode ||
+            cameraPanel.previousElementSibling !== soundPanel
+        ) {
+            soundPanel.parentNode.insertBefore(
+                cameraPanel,
+                soundPanel.nextSibling
+            );
+        }
+
+        var activeBuffer = null;
+        var activeName = '';
+
+        try {
+
+            activeBuffer = kiwi.state.getActiveBuffer();
+
+            if (activeBuffer) {
+
+                if (typeof activeBuffer.get === 'function') {
+                    activeName = activeBuffer.get('name') || '';
+                }
+
+                if (!activeName) {
+                    activeName = activeBuffer.name || '';
+                }
+            }
+
+        } catch (e) {
+            activeName = '';
+        }
+
+        cameraPanel.style.display =
+            String(activeName).toLowerCase() === '#female'
+                ? 'block'
+                : 'none';
+    }
+
+    updateFchatCamera();
+
+    setInterval(updateFchatCamera, 1000);
 
     // =====================================
     // CHRISTMAS RADIO: AUDIO PLAYER
