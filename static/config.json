@@ -1,15 +1,9 @@
-
 {
     "windowTitle": "Kiwi IRC - The web IRC client",
     "startupScreen": "welcome",
-    "kiwiServer": "https://kiwiirc-chat.onrender.com/webirc/kiwiirc/",
+    "kiwiServer": "https://localdev.clients.kiwiirc.com/webirc/kiwiirc/",
     "restricted": false,
-    "autoReconnect": true,
-    "ircFramework": {
-        "auto_reconnect_max_wait": 1000,
-        "auto_reconnect_max_retries": 10
-    },
-    "theme": "Osprey",
+    "theme": "Default",
     "themes": [
         { "name": "Default", "url": "static/themes/default" },
         { "name": "Dark", "url": "static/themes/dark" },
@@ -21,20 +15,21 @@
         { "name": "Sky", "url": "static/themes/sky" },
         { "name": "Elite", "url": "static/themes/elite" }
     ],
-   "startupOptions": {
-    "channel": "#fchat,#female",
-    "nick": "fchat_5674",
-    "autoConnect": true
+    "startupOptions": {
+        "channel": "#kiwiirc-default",
+        "nick": "kiwi-n?"
     },
     "embedly": {
         "key": ""
     },
-    "aliases": "/list /echo Η εντολή /list δεν είναι διαθέσιμη στο (#fchat)",
+    "ircFramework": {
+        "ping_interval": 15,
+        "ping_timeout": 45,
+        "auto_reconnect_max_retries": 3,
+        "auto_reconnect_max_wait": 300000
+    },
     "plugins": [
-        {
-            "name": "customise",
-            "url": "static/plugins/customise.html"
-        }
+        { "name": "customise", "url": "static/plugins/customise.html" }
     ]
 }
 
