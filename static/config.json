@@ -22,12 +22,6 @@
     "embedly": {
         "key": ""
     },
-    "ircFramework": {
-        "ping_interval": 15,
-        "ping_timeout": 45,
-        "auto_reconnect_max_retries": 3,
-        "auto_reconnect_max_wait": 300000
-    },
     "plugins": [
         { "name": "customise", "url": "static/plugins/customise.html" }
     ]
